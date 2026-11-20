@@ -24,7 +24,7 @@ related: [aimed-shots.md, skill-scoring.md, gear-chalk-bag.md, item-design-princ
 | Put on / take off sunglasses or hat | 2 |
 | Swap disc | 3 |
 | Pre-shot routine (lowers nerves) | 6 |
-| Towel off (rain) | 3 |
+| Towel off (rain) (or pull out from under coat/shirt) | 3 |
 | Cool-off breath (tilt) | 5 |
 
 *(suggestion)* **Conditions and mechanics that change AP**:

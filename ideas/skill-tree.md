@@ -1,7 +1,7 @@
 ---
 tags: []
 status: draft
-related: [character-stats.md, luck.md]
+related: [character-stats.md, luck.md, skill-progression.md, progression-lenses.md]
 ---
 # Skill Tree
 

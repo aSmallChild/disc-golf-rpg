@@ -33,6 +33,8 @@ Only confirmed (`accepted`) ideas get tags. Add new tags here when needed.
 | [shot-types.md](shot-types.md) | draft | | Spike hyzer, tombstone, roller, etc. |
 | [character-stats.md](character-stats.md) | draft | | Disc-golf character attributes (Composure confirmed as an attribute) |
 | [skill-tree.md](skill-tree.md) | draft | | Skills improve chances or unlock abilities |
+| [skill-progression.md](skill-progression.md) | draft | | First-cut skill inventory, categories, overlaps, and tree proposal |
+| [progression-lenses.md](progression-lenses.md) | draft | | Progression seen as a real disc golf learner and as a gamer |
 | [gear-chalk-bag.md](gear-chalk-bag.md) | draft | | Grip, spin, wind reading, anger management |
 | [gear-disc-retriever.md](gear-disc-retriever.md) | draft | | Telescopic retriever stick, disc recovery |
 | [gear-sunglasses.md](gear-sunglasses.md) | draft | | Sun accuracy, night penalty, hides your face |
