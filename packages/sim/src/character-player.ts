@@ -1,4 +1,5 @@
 import { type Character, newCharacter } from './character.ts';
+import { gearModifiers } from './gear.ts';
 import type { Modifier } from './modifiers.ts';
 import type { Player } from './player.ts';
 import { skillLevelsOf, skillModifiers, skillTree, unlocksOf } from './skill-tree.ts';
@@ -50,6 +51,6 @@ export const playerFromCharacter = (character: Character): Player => {
     luck: levels.luck,
     maxRange: STARTING_MAX_RANGE + attributeDelta(character, 'arm') * ARM_RANGE_PER_POINT,
     ...unlocksOf(character),
-    rules: [...attributeRules(character), ...skillModifiers(character)],
+    rules: [...attributeRules(character), ...skillModifiers(character), ...gearModifiers(character)],
   };
 };

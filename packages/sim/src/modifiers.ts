@@ -1,5 +1,5 @@
 import type { Hole, Vec2 } from '@dgrpg/course-format';
-import type { Conditions } from './conditions.ts';
+import { type Conditions, type ConditionTest, conditionHolds } from './conditions.ts';
 import type { Reason } from './events.ts';
 import type { Player } from './player.ts';
 
@@ -24,6 +24,8 @@ export type Modifier = {
   /** What the player reads in the breakdown. */
   readonly label: string;
   readonly value: number;
+  /** Only applies while this holds (rain, sun, heat). Missing means always. */
+  readonly when?: ConditionTest;
 };
 
 /** Anything a source may want to look at. The hole and conditions are optional so previews work without them. */
@@ -62,7 +64,9 @@ export const scaledBy = (base: number, percent: number): number => base * (1 + p
 
 /** Modifiers the character carries (attributes, skills, gear), stored on the `Player` as plain data. */
 export const characterSource: ModifierSource = (ctx) =>
-  (ctx.player.rules ?? []).filter((rule) => rule.roll === ctx.roll);
+  (ctx.player.rules ?? []).filter(
+    (rule) => rule.roll === ctx.roll && conditionHolds(rule.when, ctx.env.conditions),
+  );
 
 export const modifier = (
   roll: RollKind,

@@ -5,6 +5,7 @@ export * from './conditions.ts';
 export * from './disc.ts';
 export * from './events.ts';
 export * from './flight.ts';
+export * from './gear.ts';
 export * from './lines.ts';
 export * from './modifiers.ts';
 export * from './planned.ts';
