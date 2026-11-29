@@ -11,6 +11,8 @@ export type Conditions = {
   /** Degrees Celsius. */
   readonly temperature: number;
   readonly timeOfDay: TimeOfDay;
+  /** Wind strength multipliers by throw number, each held for a few throws. Missing means steady wind. */
+  readonly gusts?: readonly number[];
 };
 
 export const calmDay: Conditions = {

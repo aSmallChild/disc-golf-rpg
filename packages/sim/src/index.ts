@@ -16,3 +16,4 @@ export * from './round.ts';
 export * from './scoring.ts';
 export * from './skill-tree.ts';
 export * from './throw.ts';
+export * from './weather.ts';

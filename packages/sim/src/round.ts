@@ -70,6 +70,7 @@ export const createRound = (
 /** What the roll modifiers may look at beyond the player: the hole and the weather. */
 export const envOf = (state: RoundState): RollEnv => ({
   hole: state.hole,
+  throwIndex: state.strokes,
   ...(state.conditions ? { conditions: state.conditions } : {}),
 });
 

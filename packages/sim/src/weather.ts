@@ -1,0 +1,279 @@
+import type { Course, Hole, Vec2, WeatherSpec } from '@dgrpg/course-format';
+import { elevationAt } from '@dgrpg/course-format';
+import type { Character } from './character.ts';
+import { type Conditions, calmDay, type TimeOfDay } from './conditions.ts';
+import { clamp, length2, normalize2, rightOf, sub2 } from './geometry.ts';
+import { type Modifier, type ModifierSource, modifier } from './modifiers.ts';
+import { createRng, nextInt, nextRange, type Rng } from './rng.ts';
+import { weatherTuning as tune } from './tuning.ts';
+
+/**
+ * Weather v1 (`ideas/weather.md`). Everything here is pure and seeded. Effect sizes are *(suggestion)*
+ * and live in `tuning.ts`.
+ */
+
+/** The weather gets its own stream, so generating it never touches the throw RNG. */
+const weatherSeed = (seed: number, holeIndex: number): number =>
+  (Math.imul(seed >>> 0, 2654435761) ^ Math.imul(holeIndex + 1, 40503) ^ 0x5ea7) >>> 0;
+
+/** Gust levels, each held for at least `minGustThrows` throws. */
+const gustSequence = (rng: Rng): readonly [gusts: readonly number[], rng: Rng] => {
+  const step = (gusts: readonly number[], current: Rng): readonly [gusts: readonly number[], rng: Rng] => {
+    if (gusts.length >= tune.gustSequenceLength) return [gusts.slice(0, tune.gustSequenceLength), current];
+    const [level, r1] = nextRange(current, tune.gustMin, tune.gustMax);
+    const [extra, r2] = nextInt(r1, 0, tune.extraGustThrows);
+    const hold = tune.minGustThrows + extra;
+    return step([...gusts, ...Array.from({ length: hold }, () => Math.round(level * 100) / 100)], r2);
+  };
+  return step([], rng);
+};
+
+/**
+ * The weather for one hole of a course. A hole's `weather` fields override the course's.
+ * No weather spec at all means a calm day.
+ */
+export const conditionsFor = (course: Course, holeIndex: number, seed: number): Conditions => {
+  const spec: WeatherSpec | undefined = {
+    ...course.weather,
+    ...course.holes[holeIndex]?.weather,
+  };
+  if (Object.keys(spec).length === 0) return calmDay;
+
+  const r0 = createRng(weatherSeed(seed, holeIndex));
+  const windMin = spec.windMin ?? 0;
+  const windMax = Math.max(windMin, spec.windMax ?? windMin);
+  const [speed, r1] = nextRange(r0, windMin, windMax);
+  const [jitter, r2] = nextRange(r1, -tune.directionJitter, tune.directionJitter);
+  const [rainRoll, r3] = nextRange(r2, 0, 1);
+  const [heavyRoll, r4] = nextRange(r3, 0, 1);
+  const tMin = spec.temperatureMin ?? calmDay.temperature;
+  const tMax = Math.max(tMin, spec.temperatureMax ?? tMin);
+  const [temperature, r5] = nextRange(r4, tMin, tMax);
+  const [gusts] = gustSequence(r5);
+  const rain = rainRoll < (spec.rainChance ?? 0) ? (heavyRoll < tune.heavyRainShare ? 2 : 1) : 0;
+  return {
+    wind: {
+      dir: (spec.prevailingDir ?? 0) + jitter,
+      speed: Math.round(speed * 10) / 10,
+    },
+    rain,
+    temperature: Math.round(temperature),
+    timeOfDay: spec.timeOfDay ?? 'day',
+    gusts,
+  };
+};
+
+const meanElevation = (hole: Hole): number => {
+  const { values } = hole.elevation;
+  return values.length === 0 ? 0 : values.reduce((sum, value) => sum + value, 0) / values.length;
+};
+
+const windVector = (dir: number): Vec2 => [Math.cos(dir), Math.sin(dir)];
+
+/**
+ * Wind where a disc is thrown from: the hole's wind, gusting with the throw number, stronger on
+ * hilltops and weaker behind trees that stand upwind.
+ */
+export const windAt = (
+  conditions: Conditions,
+  hole: Hole,
+  point: Vec2,
+  throwIndex = 0,
+): { readonly dir: number; readonly speed: number } => {
+  const { gusts } = conditions;
+  const gust = gusts && gusts.length > 0 ? (gusts[Math.max(0, throwIndex) % gusts.length] ?? 1) : 1;
+  const hill =
+    1 + clamp((elevationAt(hole, point) - meanElevation(hole)) * tune.hillGainPerMetre, 0, tune.hillGainCap);
+  const upwind = normalize2([-Math.cos(conditions.wind.dir), -Math.sin(conditions.wind.dir)]);
+  const sheltering = hole.trees.filter((tree) => {
+    const offset = sub2(tree.position, point);
+    const distance = length2(offset);
+    if (distance > tune.shelterRadius || distance < 0.5) return false;
+    const toward = normalize2(offset);
+    return toward[0] * upwind[0] + toward[1] * upwind[1] > 0.5;
+  }).length;
+  const shelter = Math.max(tune.shelterFloor, 1 - tune.shelterPerTree * sheltering);
+  return { dir: conditions.wind.dir, speed: conditions.wind.speed * gust * hill * shelter };
+};
+
+const rainWords = ['Dry', 'Rain', 'Heavy rain'] as const;
+
+/**
+ * Weather as modifier source. Release rolls get head, tail and cross wind, rain on the grip, and bad light;
+ * putts get rain and light; roll-out is shortened by rain. Wind needs the hole, the lie and the throw direction.
+ */
+export const weatherSource: ModifierSource = (ctx) => {
+  const { conditions, hole, throwIndex } = ctx.env;
+  if (!conditions) return [];
+  const mods: Modifier[] = [];
+
+  if (ctx.roll === 'release' && hole && ctx.lie && ctx.direction) {
+    const wind = windAt(conditions, hole, ctx.lie, throwIndex ?? 0);
+    const vector = windVector(wind.dir);
+    const along = wind.speed * (vector[0] * ctx.direction[0] + vector[1] * ctx.direction[1]);
+    const right = rightOf(ctx.direction);
+    const across = Math.abs(wind.speed * (vector[0] * right[0] + vector[1] * right[1]));
+    const speed = (value: number) => `${Math.abs(value).toFixed(1)} m/s`;
+    if (along <= -tune.windMention) {
+      const head = -along;
+      mods.push(
+        modifier(
+          'release',
+          'chance',
+          'weather:wind',
+          `Headwind ${speed(head)}`,
+          -Math.round(head * tune.headwindChance),
+        ),
+        modifier(
+          'release',
+          'distance',
+          'weather:wind',
+          `Headwind ${speed(head)} (shorter range)`,
+          -head * tune.headwindRange,
+        ),
+      );
+    } else if (along >= tune.windMention) {
+      mods.push(
+        modifier(
+          'release',
+          'distance',
+          'weather:wind',
+          `Tailwind ${speed(along)} (longer range)`,
+          along * tune.tailwindRange,
+        ),
+      );
+    }
+    if (across >= tune.windMention) {
+      mods.push(
+        modifier(
+          'release',
+          'chance',
+          'weather:wind',
+          `Crosswind ${speed(across)}`,
+          -Math.round(across * tune.crosswindChance),
+        ),
+        modifier(
+          'release',
+          'scatter',
+          'weather:wind',
+          `Crosswind ${speed(across)} (wider spread)`,
+          across * tune.crosswindScatter,
+        ),
+      );
+    }
+  }
+
+  if (conditions.rain > 0) {
+    const word = rainWords[conditions.rain];
+    if (ctx.roll === 'release') {
+      mods.push(
+        modifier(
+          'release',
+          'chance',
+          'weather:rain',
+          `${word} (slippery grip)`,
+          -tune.rainRelease * conditions.rain,
+        ),
+      );
+    }
+    if (ctx.roll === 'putt') {
+      mods.push(
+        modifier(
+          'putt',
+          'chance',
+          'weather:rain',
+          `${word} (slippery grip)`,
+          -tune.rainPutt * conditions.rain,
+        ),
+      );
+    }
+    if (ctx.roll === 'roll') {
+      mods.push(
+        modifier(
+          'roll',
+          'distance',
+          'weather:rain',
+          `${word} (wet ground, shorter roll)`,
+          tune.rainRollOut * conditions.rain,
+        ),
+      );
+    }
+  }
+
+  if (conditions.timeOfDay !== 'day') {
+    const night = conditions.timeOfDay === 'night';
+    const label = night ? 'Night (can barely see)' : 'Dusk (poor light)';
+    if (ctx.roll === 'release') {
+      mods.push(
+        modifier(
+          'release',
+          'chance',
+          'weather:light',
+          label,
+          -(night ? tune.nightRelease : tune.duskRelease),
+        ),
+      );
+    }
+    if (ctx.roll === 'putt') {
+      mods.push(
+        modifier('putt', 'chance', 'weather:light', label, -(night ? tune.nightPutt : tune.duskPutt)),
+      );
+    }
+  }
+  return mods;
+};
+
+/** 0 sees only vague words, 1 sees the direction, 2 sees the numbers. Decided by the Read attribute. */
+export const readLevelOf = (character: Character): 0 | 1 | 2 =>
+  character.attributes.read >= tune.readSeesAll
+    ? 2
+    : character.attributes.read >= tune.readSeesDirection
+      ? 1
+      : 0;
+
+/** Compass words with -z as north and +x as east (the tee sits at the south end of the test hole). */
+const compass = (dir: number): string => {
+  const names = [
+    'east',
+    'south-east',
+    'south',
+    'south-west',
+    'west',
+    'north-west',
+    'north',
+    'north-east',
+  ] as const;
+  const turn = ((dir % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  return names[Math.round(turn / (Math.PI / 4)) % 8] ?? 'east';
+};
+
+const breezeWord = (speed: number): string =>
+  speed < 1
+    ? 'No wind to speak of'
+    : speed < 4
+      ? 'A light breeze'
+      : speed < 8
+        ? 'Properly windy'
+        : 'Howling wind';
+
+const lightWords: Record<TimeOfDay, string> = { day: '', dusk: 'Light is fading.', night: 'It is dark.' };
+
+/**
+ * The weather line shown at a hole start. A low Read gets vague words, a middling one the wind direction,
+ * a high one the numbers (`ideas/weather.md`).
+ */
+export const describeConditions = (conditions: Conditions, character: Character): string => {
+  const level = readLevelOf(character);
+  const { speed, dir } = conditions.wind;
+  const rain = ['', 'It is raining.', 'It is pouring.'][conditions.rain] ?? '';
+  const light = lightWords[conditions.timeOfDay];
+  const wind =
+    level === 0
+      ? `${breezeWord(speed)}.`
+      : level === 1
+        ? speed < 1
+          ? 'No wind to speak of.'
+          : `${breezeWord(speed)}, blowing towards the ${compass(dir)}.`
+        : `Wind ${speed.toFixed(1)} m/s towards the ${compass(dir)}, ${conditions.temperature}°C.`;
+  return [wind, rain, light].filter((part) => part !== '').join(' ');
+};

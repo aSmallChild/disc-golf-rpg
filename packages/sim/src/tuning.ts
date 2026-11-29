@@ -14,3 +14,42 @@ export const SKILL_POINTS_PER_STROKE = 5;
 /** Golf-scored skills of a fresh character (`ideas/skill-scoring.md`). */
 export const STARTING_SKILL = 2;
 export const STARTING_MAX_RANGE = 110;
+
+/** Weather (A4). Wind speeds are m/s; chance values are points; range, scatter and roll values are percent. */
+export const weatherTuning = {
+  /** A new gust level holds for at least this many throws. */
+  minGustThrows: 2,
+  /** Extra throws a gust can hold on top of the minimum (0 up to this, whole numbers). */
+  extraGustThrows: 3,
+  gustSequenceLength: 18,
+  gustMin: 0.6,
+  gustMax: 1.4,
+  /** The wind direction wanders this far (radians) either side of the prevailing one. */
+  directionJitter: 0.4,
+  /** Share of rainy holes that get heavy rain. */
+  heavyRainShare: 0.3,
+  /** Hilltops: wind gains this share per metre above the hole's mean height, up to the cap. */
+  hillGainPerMetre: 0.04,
+  hillGainCap: 0.5,
+  /** Shelter: trees upwind within this many metres each cut the wind, down to a floor. */
+  shelterRadius: 15,
+  shelterPerTree: 0.15,
+  shelterFloor: 0.4,
+  /** Below this component (m/s) a wind is not worth a line in the breakdown. */
+  windMention: 0.5,
+  headwindChance: 2,
+  headwindRange: 3,
+  tailwindRange: 2,
+  crosswindChance: 1.5,
+  crosswindScatter: 4,
+  rainRelease: 3,
+  rainPutt: 2,
+  rainRollOut: -20,
+  duskRelease: 3,
+  duskPutt: 2,
+  nightRelease: 8,
+  nightPutt: 5,
+  /** Read needed to see the wind direction, and to see everything. Below the first it is all vague. */
+  readSeesDirection: 3,
+  readSeesAll: 5,
+} as const;

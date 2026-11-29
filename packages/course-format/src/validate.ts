@@ -9,7 +9,7 @@
  *             height:  { file, scale?, offset? },   // metres = grey * scale + offset (default 0.1, 0)
  *             surface: { file },                    // colours come from surfacePalette
  *             trees, regions, outOfBounds?, buildings?, bushes?, weather? }],
- *   weather? }                          // see WeatherSpec; a hole replaces the course value
+ *   weather? }                          // see WeatherSpec; a hole's fields override the course's
  * ```
  * The layer images are decoded by the loader (an edge module) and passed in by file name.
  */

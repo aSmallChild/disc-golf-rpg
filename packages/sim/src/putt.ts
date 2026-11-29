@@ -16,6 +16,7 @@ import {
 import type { Player } from './player.ts';
 import { nextGaussian, nextRange, type Rng, rollD100 } from './rng.ts';
 import { golfScoreLabel } from './scoring.ts';
+import { weatherSource } from './weather.ts';
 
 /** Circle 1: inside this distance a Standard Shot becomes a putt at the basket. */
 export const PUTT_RANGE = 10;
@@ -55,7 +56,11 @@ export const puttModifiers = (
 ): readonly Modifier[] =>
   distance2(lie, basket) <= TAP_IN_RANGE
     ? [modifier('putt', 'chance', 'putt:tap-in', 'Tap-in', 99)]
-    : collectModifiers(contextFor('putt', player, env), [puttBase(lie, basket), characterSource]);
+    : collectModifiers(contextFor('putt', player, env), [
+        puttBase(lie, basket),
+        characterSource,
+        weatherSource,
+      ]);
 
 export const puttReasons = (player: Player, lie: Vec2, basket: Vec2, env: RollEnv = {}): readonly Reason[] =>
   toReasons(puttModifiers(player, lie, basket, env));

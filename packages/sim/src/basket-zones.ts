@@ -17,6 +17,7 @@ import type { Player } from './player.ts';
 import type { PuttResolution } from './putt.ts';
 import { nextGaussian, nextRange, type Rng, rollD100 } from './rng.ts';
 import { golfScoreLabel } from './scoring.ts';
+import { weatherSource } from './weather.ts';
 
 /** Where a Big Brained Putt is aimed on (or under) the basket. */
 export type BasketZone = 'centre-chains' | 'left-chains' | 'right-chains' | 'band' | 'pole' | 'layup';
@@ -103,7 +104,7 @@ export const plannedPuttModifiers = (
 ): readonly Modifier[] =>
   collectModifiers(contextFor('putt', player, env), [
     plannedPuttBase(lie, basket, zone),
-    ...(zone === 'layup' ? [] : [characterSource]),
+    ...(zone === 'layup' ? [] : [characterSource, weatherSource]),
   ]);
 
 /** The modifiers for a Big Brained Putt at `zone`. Pure, so the preview and the putt agree. */

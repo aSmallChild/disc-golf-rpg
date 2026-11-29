@@ -32,6 +32,8 @@ export type Modifier = {
 export type RollEnv = {
   readonly hole?: Hole;
   readonly conditions?: Conditions;
+  /** Which throw of the hole this is (strokes so far), so gusts change over a hole. */
+  readonly throwIndex?: number;
 };
 
 export type RollContext = {

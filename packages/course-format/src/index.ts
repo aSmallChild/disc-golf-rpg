@@ -131,7 +131,7 @@ export type Bush = {
 
 /**
  * What the weather on a course or hole may do. Every field is optional and a missing spec means a
- * calm day, so the field is additive (no version bump). A hole's spec replaces the course's.
+ * calm day, so the field is additive (no version bump). A hole's fields override the course's.
  * The sim turns it into `Conditions` with a seed (`conditionsFor`).
  */
 export type WeatherSpec = {

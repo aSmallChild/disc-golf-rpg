@@ -35,6 +35,7 @@ import type { Player, ShotHeight, ThrowLine, ThrowType } from './player.ts';
 import { nextGaussian, nextRange, nextSign, type Rng, rollD100 } from './rng.ts';
 import { golfScoreLabel } from './scoring.ts';
 import { clearOfTrunks, findContact, flyThroughTrees } from './trees.ts';
+import { weatherSource } from './weather.ts';
 
 const SKILL_STEP = 8;
 
@@ -82,10 +83,19 @@ const releaseContext = (player: Player, lie: Vec2, target: Vec2, env: RollEnv): 
 });
 
 /** Longest throw for this style, in metres. Distance modifiers (Arm, gear) move it. */
-export const rangeFor = (player: Player, style: ThrowStyle = standard, env: RollEnv = {}): number => {
+export const rangeFor = (
+  player: Player,
+  style: ThrowStyle = standard,
+  env: RollEnv = {},
+  /** With a lie and target, wind along the throw changes the range too. */
+  aim?: { readonly lie: Vec2; readonly target: Vec2 },
+): number => {
   const base = isLow(style) ? Math.round(player.maxRange * LOW_CEILING_RANGE) : player.maxRange;
   const distance = totalOf(
-    collectModifiers(contextFor('release', player, env), [characterSource]),
+    collectModifiers(
+      aim ? releaseContext(player, aim.lie, aim.target, env) : contextFor('release', player, env),
+      [characterSource, weatherSource],
+    ),
     'distance',
   );
   return distance === 0 ? base : Math.round(scaledBy(base, distance));
@@ -98,7 +108,7 @@ const throwBase =
     const { player } = ctx;
     const release = (source: string, label: string, value: number) =>
       modifier('release', 'chance', source, label, value);
-    const range = rangeFor(player, style, env);
+    const range = rangeFor(player, style, env, { lie, target });
     const requested = distance2(lie, target);
     const distance = Math.min(requested, range);
     return [
@@ -134,6 +144,7 @@ export const throwModifiers = (
   collectModifiers(releaseContext(player, lie, target, env), [
     throwBase(lie, target, style, env),
     characterSource,
+    weatherSource,
   ]);
 
 /** The modifiers for a throw, as the reasons shown to the player. */
@@ -230,12 +241,18 @@ export const resolveThrow = (
   const release = releaseFor(roll, chance);
 
   const direction = normalize2(sub2(target, lie));
-  const distance = Math.min(distance2(lie, target), rangeFor(player, style, env));
+  const distance = Math.min(distance2(lie, target), rangeFor(player, style, env, { lie, target }));
   const [rawAlong, rawAcross, r2] = scatterFor(release, r1);
   // Planning narrows the spread, but a shank still falls short.
   const tighten =
     (style.kind === 'planned' ? PLANNED_SCATTER : 1) *
-    scaledBy(1, totalOf(collectModifiers(contextFor('release', player, env), [characterSource]), 'scatter'));
+    scaledBy(
+      1,
+      totalOf(
+        collectModifiers(releaseContext(player, lie, target, env), [characterSource, weatherSource]),
+        'scatter',
+      ),
+    );
   const along = release === 'shank' ? rawAlong : rawAlong * tighten;
   const curve = style.kind === 'planned' ? curveDirection(style.line, style.throwType) : 0;
   const overCurve = release === 'clean' ? 0 : curve * BAD_RELEASE_CURVE;
@@ -313,7 +330,7 @@ export const resolveThrow = (
   const slope = (elevationAt(hole, landing) - elevationAt(hole, ahead)) / 3;
   const [baseRoll, r6] = isLow(style) ? nextRange(air.rng, 3, 10) : nextRange(air.rng, 1, 6);
   const rollPercent = totalOf(
-    collectModifiers(contextFor('roll', player, env), [characterSource]),
+    collectModifiers(contextFor('roll', player, env), [characterSource, weatherSource]),
     'distance',
   );
   const rollDistance = clamp(scaledBy(baseRoll, rollPercent) + slope * 25, 0, 20);
