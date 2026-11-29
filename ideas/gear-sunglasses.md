@@ -1,6 +1,7 @@
 ---
 tags: []
 status: draft
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
 related: [item-design-principle.md, nerve-meter.md, weather.md]
 ---
 # Gear: Sunglasses

@@ -1,6 +1,7 @@
 ---
 tags: [overarching-mechanic]
 status: accepted
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
 related: [nerve-meter.md, character-stats.md, gear-chalk-bag.md, shot-clock.md, item-design-principle.md]
 ---
 # Tilt and Meltdowns

@@ -1,6 +1,7 @@
 ---
 tags: []
 status: draft
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
 related: [tilt-anger.md, weather.md, skill-tree.md]
 ---
 # Gear: Chalk Bag

@@ -1,7 +1,8 @@
 ---
 tags: []
 status: draft
-related: [ground-surfaces.md, shot-types.md]
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
+related: [ground-surfaces.md, shot-types.md, course-generation.md, weather.md, stances.md, gear-shoes.md]
 ---
 # Terrain Height and Obstacles
 

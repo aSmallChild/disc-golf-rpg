@@ -1,7 +1,8 @@
 ---
 tags: []
 status: draft
-related: [gear-disc-retriever.md, tournaments.md]
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
+related: [gear-disc-retriever.md, tournaments.md, disc-durability.md, caddies.md, disc-schema.md, player-stats.md]
 ---
 # Disc Loss and Economy
 

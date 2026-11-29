@@ -1,7 +1,8 @@
 ---
 tags: []
 status: draft
-related: [tournaments.md]
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
+related: [tournaments.md, nerve-meter.md, sportsmanship.md, underdog.md]
 ---
 # Multiplayer
 

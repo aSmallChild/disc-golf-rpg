@@ -1,6 +1,7 @@
 ---
 tags: [core-loop]
 status: accepted
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
 related: [aimed-shots.md, skill-scoring.md, gear-chalk-bag.md, item-design-principle.md, nerve-meter.md, tilt-anger.md]
 ---
 # Shot Clock and Action Points

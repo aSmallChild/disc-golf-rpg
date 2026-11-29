@@ -10,6 +10,7 @@ fileMatchPattern: 'ideas/**'
   ---
   tags: []          # filled in during review with the user
   status: draft     # draft | reviewed | accepted | rejected
+  review: ai        # ai | wip | done. Set by the user only: ai = written by AI, not yet looked at; wip = user is reviewing; done = user finished reviewing
   related: []       # other idea filenames
   ---
   ```

@@ -1,6 +1,7 @@
 ---
 tags: [overarching-mechanic]
 status: accepted
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
 related: [skill-tree.md, character-stats.md, luck.md, gear-chalk-bag.md, shot-clock.md, nerve-meter.md]
 ---
 # Skills Follow Disc Golf Scoring

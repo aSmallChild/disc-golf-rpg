@@ -1,7 +1,8 @@
 ---
 tags: []
 status: draft
-related: [character-stats.md, luck.md, skill-progression.md, progression-lenses.md]
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
+related: [character-stats.md, luck.md, skill-progression.md, progression-lenses.md, skill-scoring.md, aimed-shots.md, disc-familiarity.md, caddies.md, stances.md]
 ---
 # Skill Tree
 

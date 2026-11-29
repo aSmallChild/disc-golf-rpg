@@ -1,6 +1,7 @@
 ---
 tags: [overarching-mechanic]
 status: accepted
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
 related: [luck.md, tilt-anger.md, character-stats.md, skill-scoring.md, shot-clock.md, tournaments.md, gear-chalk-bag.md, item-design-principle.md, gear-sunglasses.md, gear-hat.md]
 ---
 # Nerve Meter

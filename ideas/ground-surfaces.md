@@ -1,7 +1,8 @@
 ---
 tags: []
 status: draft
-related: [terrain-height.md, shot-types.md, weather.md]
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
+related: [terrain-height.md, shot-types.md, weather.md, course-generation.md, disc-durability.md, gear-disc-retriever.md, gear-shoes.md, freeze-map.md, disc-schema.md]
 ---
 # Ground Surfaces
 

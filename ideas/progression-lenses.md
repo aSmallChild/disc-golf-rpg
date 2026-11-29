@@ -1,6 +1,7 @@
 ---
 tags: []
 status: draft
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
 related: [skill-progression.md, skill-tree.md, skill-scoring.md, aimed-shots.md, shot-types.md, nerve-meter.md, gear-disc-retriever.md]
 ---
 # Progression Through Two Lenses

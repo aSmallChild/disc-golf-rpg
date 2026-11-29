@@ -18,6 +18,9 @@ export const flatHole = (): Hole => {
       values: Array.from({ length: columns * rows }, () => 'fairway' as const),
     },
     trees: [],
+    outOfBounds: [],
+    buildings: [],
+    bushes: [],
     regions: [
       // 40–70 m from the tee: upshot length.
       {
