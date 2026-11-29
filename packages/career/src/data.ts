@@ -5,6 +5,8 @@
 export const careerData = {
   /** b4-shop: money a new character starts with. */
   startingMoney: 100,
+  /** b3-skills: skill points a new character starts with, since no source of points is accepted yet. */
+  startingSkillPoints: 3,
   /** b4-shop: share of the price paid back when selling. */
   sellRate: 0.5,
   /** b4-shop: price drop per Swagger point above the default of 2, and its cap. */

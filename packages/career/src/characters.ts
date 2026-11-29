@@ -36,6 +36,7 @@ export const createCharacter = (
   const created: Character = {
     ...newCharacter(uniqueId(characters, cleaned), cleaned),
     money: careerData.startingMoney,
+    skillPoints: careerData.startingSkillPoints,
   };
   return { characters: [...characters, created], created };
 };

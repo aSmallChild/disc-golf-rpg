@@ -6,12 +6,14 @@ import { onMount } from 'svelte';
 import CharacterLanding from './CharacterLanding.svelte';
 import CharacterSelect from './CharacterSelect.svelte';
 import CourseSelect from './CourseSelect.svelte';
+import InventoryScreen from './InventoryScreen.svelte';
 import MainMenu from './MainMenu.svelte';
 import { goBack, goHome, goTo, navigation } from './nav-store.svelte.ts';
 import PlayScreen from './PlayScreen.svelte';
 import { initProfile, profile, updateSave } from './profile.svelte.ts';
 import ScreenFrame from './ScreenFrame.svelte';
 import SettingsScreen from './SettingsScreen.svelte';
+import SkillsScreen from './SkillsScreen.svelte';
 import { playerFromCharacter } from './sim-adapter.ts';
 
 const screen = $derived(navigation.current);
@@ -91,6 +93,10 @@ const continueLast = () => {
       });
     }}
   />
+{:else if screen.kind === 'skills'}
+  <SkillsScreen characterId={screen.characterId} />
+{:else if screen.kind === 'inventory'}
+  <InventoryScreen characterId={screen.characterId} />
 {:else if screen.kind === 'settings'}
   <SettingsScreen onBack={goBack} />
 {:else}
