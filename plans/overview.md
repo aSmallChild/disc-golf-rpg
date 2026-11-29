@@ -128,6 +128,7 @@ Draft ideas worth planning once accepted, with the decision needed.
 Nothing here blocks starting `course-files`.
 
 ## 7. Changelog
+- 2026-12-01 (path A): A1 built and in Review. Modifier pipeline, `playerFromCharacter`, `Player.rules`, `RoundState.conditions?`, golden seed tests. See [a1](notes/a1-modifiers-and-character.md).
 - 2026-11-30: `course-files` built and moved to Review (steps 0 to 7). Format v2 with `migrate`, `parseCourse`, layer converters, `courses/test-meadow/` with three holes, loader, course picker, hot reload. Browser behaviour still to be checked by hand. Used the recommended defaults for the two open questions (PNG layers, 0.1 m height scale). Tests run with `node_modules/.bin/vitest` and `tsc`/`svelte-check`/`biome` directly because `pnpm` was not on the PATH.
 - 2026-11-30: User feedback. `round-log-and-tone` moved to the critical path (partly built, rewritten with real gaps). `luck-v1` rescoped to a luck seam with effects off, effects held until luck review. Set up the course-generation development flow: agent `dgrpg-coursegen`, skill `course-generation-dev`, staged note G0 to G6.
 - 2026-11-30: Decisions. T-18 log tone accepted into `skill-feedback.md`. G0 format bump moved into `course-files` step 0. `packages/course-gen` approved. `ideas/luck.md` rewritten from all notes (desirable/undesirable outcomes, where luck acts, open questions). `luck-v1` and `round-log-and-tone` updated to match.

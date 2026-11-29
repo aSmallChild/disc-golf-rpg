@@ -6,9 +6,11 @@ import {
   plannedPuttReasons,
   resolvePlannedPutt,
 } from './basket-zones.ts';
+import type { Conditions } from './conditions.ts';
 import type { Reason, ThrowEvent } from './events.ts';
 import type { FlightLeg } from './flight.ts';
 import { distance2 } from './geometry.ts';
+import type { RollEnv } from './modifiers.ts';
 import { checkPlannedPutt, checkPlannedShot, type Refusal } from './planned.ts';
 import type { Player, ShotHeight, ThrowLine, ThrowType } from './player.ts';
 import { PUTT_RANGE, type PuttResolution, puttAimLeg, puttChance, puttReasons, resolvePutt } from './putt.ts';
@@ -24,6 +26,8 @@ export type RoundState = {
   readonly strokes: number;
   readonly status: 'playing' | 'holed';
   readonly rng: Rng;
+  /** The weather on this hole. Missing means calm, so older saved rounds still play. */
+  readonly conditions?: Conditions;
 };
 
 /**
@@ -46,16 +50,28 @@ export type Action =
 
 export type ShotKind = 'throw' | 'putt';
 
-export const createRound = (hole: Hole, player: Player, seed: number): RoundState => ({
+export const distanceToBasket = (state: RoundState): number => distance2(state.lie, state.hole.basket);
+
+export const createRound = (
+  hole: Hole,
+  player: Player,
+  seed: number,
+  conditions?: Conditions,
+): RoundState => ({
   hole,
   player,
   lie: hole.tee,
   strokes: 0,
   status: 'playing',
   rng: createRng(seed),
+  ...(conditions ? { conditions } : {}),
 });
 
-export const distanceToBasket = (state: RoundState): number => distance2(state.lie, state.hole.basket);
+/** What the roll modifiers may look at beyond the player: the hole and the weather. */
+export const envOf = (state: RoundState): RollEnv => ({
+  hole: state.hole,
+  ...(state.conditions ? { conditions: state.conditions } : {}),
+});
 
 export const shotKind = (state: RoundState): ShotKind =>
   distanceToBasket(state) <= PUTT_RANGE ? 'putt' : 'throw';
@@ -120,11 +136,11 @@ export const previewReasons = (state: RoundState, action: Action): readonly Reas
   const { player, lie, hole } = state;
   switch (plan.kind) {
     case 'putt':
-      return puttReasons(player, lie, hole.basket);
+      return puttReasons(player, lie, hole.basket, envOf(state));
     case 'planned-putt':
-      return plannedPuttReasons(player, lie, hole.basket, plan.zone);
+      return plannedPuttReasons(player, lie, hole.basket, plan.zone, envOf(state));
     case 'throw':
-      return throwReasons(player, lie, plan.target, plan.style);
+      return throwReasons(player, lie, plan.target, plan.style, envOf(state));
   }
 };
 
@@ -135,11 +151,11 @@ export const previewChance = (state: RoundState, action: Action): number | undef
   const { player, lie, hole } = state;
   switch (plan.kind) {
     case 'putt':
-      return puttChance(player, lie, hole.basket);
+      return puttChance(player, lie, hole.basket, envOf(state));
     case 'planned-putt':
-      return plannedPuttChance(player, lie, hole.basket, plan.zone);
+      return plannedPuttChance(player, lie, hole.basket, plan.zone, envOf(state));
     case 'throw':
-      return throwChance(player, lie, plan.target, plan.style);
+      return throwChance(player, lie, plan.target, plan.style, envOf(state));
   }
 };
 
@@ -153,7 +169,7 @@ const puttPastTrees = (
   aim: FlightLeg,
   resolve: (rng: Rng) => PuttResolution,
 ): PuttResolution => {
-  const air = flyThroughTrees(state.hole, state.player, aim, state.rng);
+  const air = flyThroughTrees(state.hole, state.player, aim, state.rng, undefined, envOf(state));
   if (air.interrupted) {
     const lie = clearOfTrunks(state.hole, clampToHole(state.hole, air.end, 0));
     return {
@@ -199,17 +215,19 @@ export const apply = (
     case 'putt':
       return afterPutt(
         state,
-        puttPastTrees(state, puttAimLeg(hole, lie), (next) => resolvePutt(hole, player, lie, next)),
+        puttPastTrees(state, puttAimLeg(hole, lie), (next) =>
+          resolvePutt(hole, player, lie, next, envOf(state)),
+        ),
       );
     case 'planned-putt':
       return afterPutt(
         state,
         puttPastTrees(state, basketZoneLeg(hole, lie, plan.zone), (next) =>
-          resolvePlannedPutt(hole, player, lie, plan.zone, next),
+          resolvePlannedPutt(hole, player, lie, plan.zone, next, envOf(state)),
         ),
       );
     case 'throw': {
-      const shot = resolveThrow(hole, player, lie, plan.target, rng, plan.style);
+      const shot = resolveThrow(hole, player, lie, plan.target, rng, plan.style, envOf(state));
       return {
         state: {
           ...state,

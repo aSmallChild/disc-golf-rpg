@@ -3,6 +3,16 @@ import { DISC_REST_HEIGHT, RELEASE_HEIGHT } from './disc.ts';
 import { chanceFrom, type Reason, type ThrowEvent } from './events.ts';
 import type { FlightLeg } from './flight.ts';
 import { add2, distance2, normalize2, rightOf, scale2, sub2, toVec3 } from './geometry.ts';
+import {
+  characterSource,
+  collectModifiers,
+  contextFor,
+  type Modifier,
+  type ModifierSource,
+  modifier,
+  type RollEnv,
+  toReasons,
+} from './modifiers.ts';
 import type { Player } from './player.ts';
 import { nextGaussian, nextRange, type Rng, rollD100 } from './rng.ts';
 import { golfScoreLabel } from './scoring.ts';
@@ -19,21 +29,39 @@ export type PuttResolution = {
   readonly rng: Rng;
 };
 
-export const puttReasons = (player: Player, lie: Vec2, basket: Vec2): readonly Reason[] => {
-  const distance = distance2(lie, basket);
-  if (distance <= TAP_IN_RANGE) return [{ source: 'Tap-in', value: 99 }];
-  return [
-    { source: 'Standard putt', value: 92 },
-    {
-      source: `Putting skill (${golfScoreLabel(player.skills.putting)})`,
-      value: -player.skills.putting * SKILL_STEP,
-    },
-    { source: `Distance ${distance.toFixed(1)} m`, value: -Math.round(Math.max(0, distance - 2) * 7) },
-  ];
-};
+const puttBase =
+  (lie: Vec2, basket: Vec2): ModifierSource =>
+  (ctx) => {
+    const distance = distance2(lie, basket);
+    const putt = (source: string, label: string, value: number) =>
+      modifier('putt', 'chance', source, label, value);
+    return [
+      putt('putt:standard', 'Standard putt', 92),
+      putt(
+        'skill:putting',
+        `Putting skill (${golfScoreLabel(ctx.player.skills.putting)})`,
+        -ctx.player.skills.putting * SKILL_STEP,
+      ),
+      putt('distance', `Distance ${distance.toFixed(1)} m`, -Math.round(Math.max(0, distance - 2) * 7)),
+    ];
+  };
 
-export const puttChance = (player: Player, lie: Vec2, basket: Vec2): number =>
-  chanceFrom(puttReasons(player, lie, basket), 3, 99);
+/** Every modifier on the putt roll, in order. A tap-in is a gimme and nothing changes it. */
+export const puttModifiers = (
+  player: Player,
+  lie: Vec2,
+  basket: Vec2,
+  env: RollEnv = {},
+): readonly Modifier[] =>
+  distance2(lie, basket) <= TAP_IN_RANGE
+    ? [modifier('putt', 'chance', 'putt:tap-in', 'Tap-in', 99)]
+    : collectModifiers(contextFor('putt', player, env), [puttBase(lie, basket), characterSource]);
+
+export const puttReasons = (player: Player, lie: Vec2, basket: Vec2, env: RollEnv = {}): readonly Reason[] =>
+  toReasons(puttModifiers(player, lie, basket, env));
+
+export const puttChance = (player: Player, lie: Vec2, basket: Vec2, env: RollEnv = {}): number =>
+  chanceFrom(puttReasons(player, lie, basket, env), 3, 99);
 
 /** The flight a standard putt aims to fly: to the near side of the centre chains. */
 export const puttAimLeg = (hole: Hole, lie: Vec2): FlightLeg => {
@@ -53,9 +81,15 @@ export const puttAimLeg = (hole: Hole, lie: Vec2): FlightLeg => {
 };
 
 /** Resolves a putt at the centre of the chains. */
-export const resolvePutt = (hole: Hole, player: Player, lie: Vec2, rng: Rng): PuttResolution => {
+export const resolvePutt = (
+  hole: Hole,
+  player: Player,
+  lie: Vec2,
+  rng: Rng,
+  env: RollEnv = {},
+): PuttResolution => {
   const basket = hole.basket;
-  const reasons = puttReasons(player, lie, basket);
+  const reasons = puttReasons(player, lie, basket, env);
   const chance = chanceFrom(reasons, 3, 99);
   const [roll, r1] = rollD100(rng);
   const success = roll <= chance;

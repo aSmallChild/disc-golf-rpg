@@ -271,7 +271,7 @@ export const resolveThrow = (
       ? [{ type: 'message', text: shankMessages[Math.floor(shankPick)] ?? shankMessages[0] }]
       : [];
 
-  const air = flyThroughTrees(hole, player, flight, r5);
+  const air = flyThroughTrees(hole, player, flight, r5, undefined, env);
   const regionResult = (end: Vec2): readonly ThrowEvent[] =>
     style.kind === 'planned'
       ? [
