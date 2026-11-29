@@ -1,6 +1,7 @@
 <script lang="ts">
 import {
   advanceHole,
+  type GameProgress,
   type GameState,
   restoreGame,
   startGame,
@@ -19,12 +20,18 @@ import ScreenFrame from './ScreenFrame.svelte';
 const {
   initialCourseId,
   player,
+  resume,
   onExit,
+  onProgress,
   onFinished,
 }: {
   initialCourseId: string | undefined;
   player: Player;
+  /** A saved round to pick up, when its course still fits. */
+  resume?: GameProgress | undefined;
   onExit: () => void;
+  /** Called whenever the game changes, for autosave. */
+  onProgress?: (game: GameState) => void;
   /** Called once when the last hole is done. */
   onFinished?: (game: GameState) => void;
 } = $props();
@@ -38,6 +45,8 @@ let errors = $state.raw<readonly string[]>(
   availableCourses.length === 0 ? ['No courses found in courses/.'] : [],
 );
 let showCard = $state(false);
+let notice = $state<string | undefined>(undefined);
+let resumeOnce = untrack(() => resume);
 
 let latestLoad = 0;
 
@@ -60,7 +69,14 @@ const open = async (id: string, reload: boolean) => {
   }
   errors = [];
   const previous = game;
-  game = (reload && previous && restoreGame(result.course, toProgress(previous))) || begin(result.course);
+  const saved = resumeOnce;
+  resumeOnce = undefined;
+  const restored = reload && previous ? restoreGame(result.course, toProgress(previous)) : undefined;
+  const fromSave = saved ? restoreGame(result.course, saved) : undefined;
+  if (saved && !fromSave)
+    notice = 'The course changed, so the saved round was dropped. Your character is kept.';
+  game = restored ?? fromSave ?? begin(result.course);
+  if (!restored) onProgress?.(game);
 };
 
 const chooseCourse = (id: string) => {
@@ -78,6 +94,7 @@ const next = () => {
   if (!game) return;
   const advanced = advanceHole(game);
   game = advanced;
+  onProgress?.(advanced);
   if (advanced.status === 'finished') onFinished?.(advanced);
 };
 
@@ -104,7 +121,9 @@ const total = $derived(current ? totalScore(current.scorecard) : undefined);
         nextLabel={lastHole ? 'Finish round' : 'Next hole'}
         onNext={next}
         onRound={(round) => {
-          if (game) game = withRound(game, round);
+          if (!game) return;
+          game = withRound(game, round);
+          onProgress?.(game);
         }}
       />
     {/key}
@@ -141,6 +160,7 @@ const total = $derived(current ? totalScore(current.scorecard) : undefined);
       </button>
       {#if showCard}<Scorecard results={current.scorecard} />{/if}
     {/if}
+    {#if notice}<p class="hint">{notice}</p>{/if}
     {#if loading && !current}
       <p class="hint">Loading course…</p>
     {/if}

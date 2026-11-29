@@ -1,5 +1,5 @@
 ---
-status: ready
+status: review
 size: M
 path: critical
 ideas: [player-stats.md]
@@ -46,5 +46,14 @@ Close the tab and resume the round, the character and the stats. Saves are versi
 - One save slot per character, or also manual slots? Recommend one autosave per character.
 
 ## Done when
-- [ ] Reloading the page mid-hole resumes on the same lie with the same RNG state.
-- [ ] Export then import on a fresh profile restores the character.
+- [x] Reloading the page mid-hole resumes on the same lie with the same RNG state (unit tested as identical events after restore; browser check by hand pending).
+- [x] Export then import on a fresh profile restores the character (Settings screen; round trip unit tested).
+
+## Built (path B)
+- `packages/save` (pure): `SaveFile`, `CharacterSave { character, stats, loadouts, game? }`, `serialise`, `deserialise` (returns `Result`), `migrateSave` (no migrations yet, future versions refused with a readable message), `putSave`/`findSave`/`removeSave`/`withLast`, roster helpers.
+- It is a separate package, not `packages/sim/src/save.ts`, because path A owns sim during the two-path work.
+- The game state is stored as `GameProgress` (course id, hole id, lie, rng, scorecard) from `packages/career`, not the full `GameState`.
+- `apps/game/src/storage.ts` (localStorage, Promise API so IndexedDB can replace it), `profile.svelte.ts` (holds the save, autosaves every change).
+- Autosave happens after each throw's playback (the round is reported after the throw) and after each hole *(suggestion kept)*. A finished game clears the saved round.
+- A saved round whose course changed is dropped with a notice; the character is kept.
+- One autosave per character, no manual slots (the recommended default).

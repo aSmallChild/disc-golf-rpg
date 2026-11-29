@@ -140,3 +140,5 @@ export const withLast = (save: SaveFile, characterId: string, courseId?: string)
   lastCharacterId: characterId,
   ...(courseId ? { lastCourseId: courseId } : {}),
 });
+
+export * from './roster.ts';

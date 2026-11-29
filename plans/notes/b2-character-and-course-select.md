@@ -1,5 +1,5 @@
 ---
-status: ready
+status: review
 size: M
 path: critical
 ideas: [player-stats.md, course-generation.md]
@@ -42,5 +42,13 @@ Attribute point-buy, portraits, multi-player.
 Starting attribute spread. A "tester" character option for development?
 
 ## Done when
-- [ ] Create, pick, delete a character. It survives a reload.
-- [ ] Pick a course and play it.
+- [x] Create, pick, delete a character. It survives a reload (browser check by hand pending).
+- [x] Pick a course and play it.
+
+## Built (path B)
+- `packages/career/src/characters.ts` (pure, tested), `packages/save/src/roster.ts` (add, delete, update one entry).
+- `CharacterSelect`, `CharacterLanding`, `CourseSelect` in `apps/game`. The landing page has Resume round, Play a course, Skills, Inventory, Shop, Stats.
+- The last character and course are remembered in the save. Menu "Continue" opens the last character.
+- Starting attributes come from sim's `newCharacter` (all 2, a placeholder). Starting money 100 is a *(suggestion)* in `packages/career/src/data.ts`.
+- "Quick round" keeps the tester profile (everything unlocked) for development.
+- Play uses `playerFromCharacter` from `sim-adapter.ts` (fixture until path A lands the real one).

@@ -7,7 +7,13 @@ export type Screen =
   | { readonly kind: 'characters' }
   | { readonly kind: 'landing'; readonly characterId: string }
   | { readonly kind: 'courses'; readonly characterId: string | undefined }
-  | { readonly kind: 'play'; readonly characterId: string | undefined; readonly courseId: string }
+  | {
+      readonly kind: 'play';
+      readonly characterId: string | undefined;
+      readonly courseId: string;
+      /** Pick up the character's saved round instead of starting a new one. */
+      readonly resume: boolean;
+    }
   | { readonly kind: 'skills'; readonly characterId: string }
   | { readonly kind: 'inventory'; readonly characterId: string }
   | { readonly kind: 'shop'; readonly characterId: string }
