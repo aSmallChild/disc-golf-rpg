@@ -3,6 +3,7 @@ import { DISC_REST_HEIGHT, RELEASE_HEIGHT } from './disc.ts';
 import { chanceFrom, type Reason, type ThrowEvent } from './events.ts';
 import type { FlightLeg } from './flight.ts';
 import { add2, distance2, normalize2, rightOf, scale2, sub2, toVec3 } from './geometry.ts';
+import { luckSource } from './luck.ts';
 import {
   characterSource,
   collectModifiers,
@@ -104,7 +105,7 @@ export const plannedPuttModifiers = (
 ): readonly Modifier[] =>
   collectModifiers(contextFor('putt', player, env), [
     plannedPuttBase(lie, basket, zone),
-    ...(zone === 'layup' ? [] : [characterSource, weatherSource]),
+    ...(zone === 'layup' ? [] : [characterSource, luckSource('basket-zone'), weatherSource]),
   ]);
 
 /** The modifiers for a Big Brained Putt at `zone`. Pure, so the preview and the putt agree. */

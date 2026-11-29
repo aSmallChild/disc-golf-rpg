@@ -11,11 +11,11 @@ import { DISC_RADIUS, DISC_REST_HEIGHT } from './disc.ts';
 import { chanceFrom, type Reason, type ThrowEvent } from './events.ts';
 import { type FlightLeg, flightPoint, legLength } from './flight.ts';
 import { add2, distance2, length2, normalize2, rotate2, scale2, sub2, toVec2, toVec3 } from './geometry.ts';
+import { luckModifiers } from './luck.ts';
 import {
   characterSource,
   collectModifiers,
   contextFor,
-  type Modifier,
   type ModifierSource,
   modifier,
   type RollEnv,
@@ -126,12 +126,6 @@ export const clearOfTrunks = (hole: Hole, point: Vec2): Vec2 =>
     return add2(tree.position, scale2(away, clearance));
   }, point);
 
-/** Luck is golf-scored: +2 (bad luck) costs `2 * step` points. */
-const luckModifiers = (player: Player, step: number): readonly Modifier[] =>
-  player.luck === 0
-    ? []
-    : [modifier('tree', 'chance', 'luck', `Luck (${golfScoreLabel(player.luck)})`, -player.luck * step)];
-
 const canopyBase =
   (tree: Tree): ModifierSource =>
   ({ player }) => [
@@ -149,13 +143,13 @@ const canopyBase =
       `Driving skill (${golfScoreLabel(player.skills.driving)})`,
       -player.skills.driving * 4,
     ),
-    ...luckModifiers(player, 3),
+    ...luckModifiers(player, 'canopy'),
   ];
 
 /** A trunk always gets touched; the dice (and luck) decide how the bark sends the disc back. */
 const trunkBase: ModifierSource = ({ player }) => [
   modifier('tree', 'chance', 'trunk:bark', 'A kick off bark', 30),
-  ...luckModifiers(player, 5),
+  ...luckModifiers(player, 'trunk'),
 ];
 
 export const canopyReasons = (player: Player, tree: Tree, env: RollEnv = {}): readonly Reason[] =>

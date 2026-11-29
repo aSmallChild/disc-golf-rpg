@@ -18,6 +18,7 @@ import {
   lineReasons,
   throwTypeLabels,
 } from './lines.ts';
+import { luckSource } from './luck.ts';
 import {
   characterSource,
   collectModifiers,
@@ -144,6 +145,7 @@ export const throwModifiers = (
   collectModifiers(releaseContext(player, lie, target, env), [
     throwBase(lie, target, style, env),
     characterSource,
+    luckSource('release'),
     weatherSource,
   ]);
 

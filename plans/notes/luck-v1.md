@@ -1,5 +1,5 @@
 ---
-status: ready
+status: review
 size: S
 path: critical
 ideas: [luck.md, skill-scoring.md, skill-feedback.md]
@@ -86,3 +86,8 @@ The full list is at the end of `ideas/luck.md`. Summary:
 - [ ] Every roll site calls `luckReason` with its roll type.
 - [ ] Nothing about gameplay or displayed chances changed (regression tests).
 - [ ] The strength table is the single place to turn luck on.
+
+## Built (2026-12-01)
+- `packages/sim/src/luck.ts`: `LuckRoll`, `LUCK_STEP` (canopy 3, trunk 5, release, putt and basket-zone 0), `luckModifiers`, `luckSource`. The tree code uses it instead of its private copy. `luck.test.ts` locks the "off" values and shows shown chances are unchanged for luck -2, 0 and 2.
+- Kick direction and roll-out have no shown chance, so they have no call site yet (named in the `luck.ts` comment).
+- To turn luck on for a roll, change its number in `LUCK_STEP` and the lock test in the same commit.

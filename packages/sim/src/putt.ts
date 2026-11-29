@@ -3,6 +3,7 @@ import { DISC_REST_HEIGHT, RELEASE_HEIGHT } from './disc.ts';
 import { chanceFrom, type Reason, type ThrowEvent } from './events.ts';
 import type { FlightLeg } from './flight.ts';
 import { add2, distance2, normalize2, rightOf, scale2, sub2, toVec3 } from './geometry.ts';
+import { luckSource } from './luck.ts';
 import {
   characterSource,
   collectModifiers,
@@ -59,6 +60,7 @@ export const puttModifiers = (
     : collectModifiers(contextFor('putt', player, env), [
         puttBase(lie, basket),
         characterSource,
+        luckSource('putt'),
         weatherSource,
       ]);
 

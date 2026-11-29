@@ -7,7 +7,15 @@ related: [../ideas/overview.md, ../docs/plan.md]
 
 Maintained by the **implementation-planning** skill (`.kiro/skills/implementation-planning/SKILL.md`). Only accepted ideas are planned. Last updated: 2026-11-30 (bootstrap round).
 
-## Next biggest step
+## Status review (after path A and B merged)
+Checked on master: 31 test files, 250 tests, typecheck, lint and build all pass. The sections below this one describe the state *before* the merge and are partly stale. What is true now:
+- **Built and in `review` (needs a browser check by you):** `course-files`, `round-loop` (in `packages/career/src/game.ts`), `local-saves` (`packages/save`), A1 to A4 (modifiers, skill tree, gear, weather), B1 to B6 (menu, character and course select, skills, inventory, shop, stats, career prototype).
+- **Still ready and unbuilt:** `luck-v1`, `shot-clock-ap`, `nerve-meter-v1`, `tilt-v1`, `player-stats-v1` (B5 covers a first version), `course-editor`, `course-generation`.
+- **Still open:** `round-log-and-tone` (in progress), `controllers-and-bot` (blocked on your decision), `RoundState` to `HoleState` rename (skipped during the two-path work).
+- **UI polish (2026-12-01, user request):** shared theme tokens in `theme.css`, new `ScreenFrame`, `MainMenu` and `ShopScreen` (slot filters, buy/sell tabs, money counter tween, trade-off styling). The other screens inherit the new `.btn` and `.card` look. Remaining menu screens (landing, character and course select, skills, inventory, stats, career) still use their old layouts and are the next polish pass.
+- **Next code step:** `shot-clock-ap`. `luck-v1` (seam, effects off) was built 2026-12-01.
+
+## Next biggest step (before the merge, kept for history)
 **Make the game a whole round on real course files.** The single hole plays well, but it is the only hole, it lives in code, and nothing carries over after the hole is holed. `course-files` then `round-loop` turn the prototype into a game that can hold every later mechanic (stats, nerves, saves, bots). Luck v1 can start in parallel because it touches only the sim.
 
 ## Two parallel paths (user direction, 2026-11-30)
