@@ -63,3 +63,6 @@ type StatsState = { readonly daily: Record<string, DayStats>; readonly recent: r
 - [ ] After a round the summary shows putt ratios, scores and luck-versus-skill.
 - [ ] 8-day-old events are condensed, totals unchanged.
 - [ ] Stats survive reload.
+
+## Path B progress
+Steps 1 to 4 and 6 are built in `packages/career/src/stats.ts` plus the stats screens (see `b5-stats-screen.md`). Step 5 (luck-versus-skill graphic) and the C2 and luck stats wait on the open questions above.

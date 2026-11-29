@@ -1,5 +1,5 @@
 ---
-status: ready
+status: review
 size: M
 path: critical
 ideas: [item-design-principle.md]
@@ -45,4 +45,10 @@ Rotating stock, unlock-by-division stock, disc shop.
 Starting money, sell rate, whether gear unlocks by division (B5).
 
 ## Done when
-- [ ] Buy gear, equip it in the inventory, and see it change the odds in a round.
+- [x] Buy gear, equip it in the inventory, and see it change the odds in a round (odds change through the fixture `playerFromCharacter`; real gear effects wait for A).
+
+## Built (path B)
+- `packages/career/src/shop.ts`: `stockFor`, `buy`, `sell(character, itemId, catalogue)` (the extra argument is the catalogue, needed for the price), `priceModifier`, `priceFor`, `sellValue`. Tested.
+- `ShopScreen` groups by slot, shows effect lines, disables buying when short of money, sell list.
+- All numbers are in `packages/career/src/data.ts`: starting money 100, sell rate 50%, Swagger discount 2% per point above 2 capped at 20% *(suggestions)*.
+- Selling a worn item takes it off.

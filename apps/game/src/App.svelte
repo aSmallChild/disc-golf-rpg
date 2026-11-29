@@ -1,198 +1,191 @@
 <script lang="ts">
-import { type Course, holeSize, type Vec2 } from '@dgrpg/course-format';
-import type { RoundState } from '@dgrpg/sim';
+import {
+  condense,
+  type GameState,
+  makeKit,
+  type NamedLoadout,
+  recordEventRound,
+  recordEvents,
+  recordRound,
+  statEventsFrom,
+  toProgress,
+  totalScore,
+  usableLoadout,
+} from '@dgrpg/career';
+import { findSave, putSave, updateEntry, withLast } from '@dgrpg/save';
+import { type Loadout, type RoundState, tester } from '@dgrpg/sim';
 import { onMount } from 'svelte';
-import { availableCourses, loadCourse, watchCourses } from './course-loader.ts';
-import HoleScreen from './HoleScreen.svelte';
+import CareerScreen from './CareerScreen.svelte';
+import CharacterLanding from './CharacterLanding.svelte';
+import CharacterSelect from './CharacterSelect.svelte';
+import CourseSelect from './CourseSelect.svelte';
+import InventoryScreen from './InventoryScreen.svelte';
+import MainMenu from './MainMenu.svelte';
+import { goBack, goHome, goTo, navigation } from './nav-store.svelte.ts';
+import PlayScreen from './PlayScreen.svelte';
+import { initProfile, profile, updateSave } from './profile.svelte.ts';
+import ScreenFrame from './ScreenFrame.svelte';
+import SettingsScreen from './SettingsScreen.svelte';
+import ShopScreen from './ShopScreen.svelte';
+import SkillsScreen from './SkillsScreen.svelte';
+import StatsScreen from './StatsScreen.svelte';
+import { playerFromCharacter } from './sim-adapter.ts';
 
-let courseId = $state(availableCourses[0] ?? '');
-let course = $state.raw<Course | undefined>(undefined);
-let holeIndex = $state(0);
-let loading = $state(true);
-/** Why the last load failed. The previous good course stays on screen while this is shown. */
-let errors = $state.raw<readonly string[]>(
-  availableCourses.length === 0 ? ['No courses found in courses/.'] : [],
-);
-/** Handed to the next hole screen so a reload keeps the lie. */
-let resume = $state.raw<RoundState | undefined>(undefined);
-
-// Plain variables: nothing renders from these.
-let lastRound: RoundState | undefined;
-let latestLoad = 0;
-
-const hole = $derived(course?.holes[holeIndex]);
-
-const inside = (round: RoundState, [x, z]: Vec2) => {
-  const [width, depth] = holeSize(round.hole);
-  return x >= 0 && x <= width && z >= 0 && z <= depth;
-};
-
-/** Loads a course. `reload` keeps the current hole and lie, when the edited hole still has them. */
-const open = async (id: string, reload: boolean) => {
-  const ticket = ++latestLoad;
-  loading = true;
-  const result = await loadCourse(id);
-  // An older, slower load must not overwrite a newer one.
-  if (ticket !== latestLoad) return;
-  loading = false;
-  if (!result.ok) {
-    errors = result.errors;
-    return;
-  }
-  errors = [];
-  const currentId = reload ? hole?.id : undefined;
-  const index = Math.max(
-    0,
-    result.course.holes.findIndex((candidate) => candidate.id === currentId),
-  );
-  const next = result.course.holes[index];
-  const previous = lastRound;
-  resume =
-    reload &&
-    next &&
-    previous &&
-    previous.hole.id === next.id &&
-    inside({ ...previous, hole: next }, previous.lie)
-      ? { ...previous, hole: next }
-      : undefined;
-  course = result.course;
-  holeIndex = index;
-};
-
-const chooseCourse = (id: string) => {
-  courseId = id;
-  lastRound = undefined;
-  void open(id, false);
-};
-
-const chooseHole = (index: number) => {
-  holeIndex = index;
-  resume = undefined;
-  lastRound = undefined;
-};
+const screen = $derived(navigation.current);
 
 onMount(() => {
-  if (courseId) void open(courseId, false);
-  return watchCourses(() => void open(courseId, true));
+  void initProfile();
 });
+
+const lastEntry = $derived(
+  profile.save.lastCharacterId ? findSave(profile.save, profile.save.lastCharacterId) : undefined,
+);
+
+const openLanding = (characterId: string) => {
+  updateSave((save) => withLast(save, characterId));
+  goTo({ kind: 'landing', characterId });
+};
+
+/** Stats from a throw. The clock is read here, at the edge: the pure functions take the time as an argument. */
+const recordShot = (characterId: string, before: RoundState, after: RoundState) => {
+  const now = Date.now();
+  const events = statEventsFrom(before, after, now);
+  updateSave((save) =>
+    updateEntry(save, characterId, (e) => ({ ...e, stats: condense(recordEvents(e.stats, events), now) })),
+  );
+};
+
+const recordFinished = (characterId: string, game: GameState) => {
+  updateSave((save) =>
+    updateEntry(save, characterId, (e) => ({
+      ...e,
+      stats: recordRound(e.stats, { courseId: game.course.id, at: Date.now(), holes: game.scorecard }),
+    })),
+  );
+};
+
+/** The gear taken onto the course: what is worn, plus an optional second loadout to toggle to. */
+const kitFor = (
+  worn: Loadout,
+  inventory: readonly string[],
+  stored: readonly NamedLoadout[],
+  secondId: string | undefined,
+) => {
+  const second = stored.find((candidate) => candidate.id === secondId);
+  return makeKit(worn, second ? usableLoadout(second.loadout, inventory) : undefined);
+};
+
+const continueLast = () => {
+  if (lastEntry) openLanding(lastEntry.character.id);
+};
 </script>
 
-{#if course && hole}
-  {#key hole}
-    <HoleScreen
-      courseName={course.name}
-      {hole}
-      {resume}
-      onRound={(round) => {
-        lastRound = round;
+{#if !profile.ready}
+  <ScreenFrame title="Disc Golf RPG"><p class="muted">Loading…</p></ScreenFrame>
+{:else if screen.kind === 'menu'}
+  <MainMenu
+    entries={[
+      {
+        label: 'Continue',
+        hint: lastEntry ? lastEntry.character.name : 'No saved character',
+        disabled: !lastEntry,
+        run: continueLast,
+      },
+      { label: 'Characters', run: () => goTo({ kind: 'characters' }) },
+      {
+        label: 'Quick round',
+        hint: 'Tester, everything unlocked',
+        run: () => goTo({ kind: 'play', characterId: undefined, courseId: '', resume: false, secondLoadoutId: undefined }),
+      },
+      {
+        label: 'Career',
+        hint: lastEntry ? lastEntry.character.name : 'No saved character',
+        disabled: !lastEntry,
+        run: () => lastEntry && goTo({ kind: 'career', characterId: lastEntry.character.id }),
+      },
+      { label: 'Settings', run: () => goTo({ kind: 'settings' }) },
+    ]}
+  />
+{:else if screen.kind === 'characters'}
+  <CharacterSelect onBack={goBack} onOpen={openLanding} />
+{:else if screen.kind === 'landing'}
+  <CharacterLanding characterId={screen.characterId} />
+{:else if screen.kind === 'courses'}
+  <CourseSelect
+    onBack={goBack}
+    lastCourseId={profile.save.lastCourseId}
+    loadouts={(screen.characterId ? findSave(profile.save, screen.characterId)?.loadouts : undefined) ?? []}
+    onPlay={(courseId, secondLoadoutId) => {
+      const characterId = screen.characterId;
+      if (characterId) updateSave((save) => withLast(save, characterId, courseId));
+      goTo({ kind: 'play', characterId, courseId, resume: false, secondLoadoutId });
+    }}
+  />
+{:else if screen.kind === 'play'}
+  {@const characterId = screen.characterId}
+  {@const entry = characterId ? findSave(profile.save, characterId) : undefined}
+  <PlayScreen
+    initialCourseId={screen.courseId || undefined}
+    player={entry ? playerFromCharacter(entry.character) : tester}
+    resume={screen.resume ? entry?.game : undefined}
+    kit={entry ? kitFor(entry.character.loadout, entry.character.inventory, entry.loadouts, screen.secondLoadoutId) : undefined}
+    playerFor={entry ? (loadout) => playerFromCharacter({ ...entry.character, loadout }) : undefined}
+    onExit={goHome}
+    onShot={(before, after) => {
+      if (characterId) recordShot(characterId, before, after);
+    }}
+    onFinished={(game) => {
+      if (characterId) recordFinished(characterId, game);
+    }}
+    onProgress={(game) => {
+      if (!characterId) return;
+      // A finished game is not resumable: clear it. Stats are recorded in onFinished.
+      updateSave((save) => {
+        const current = findSave(save, characterId);
+        if (!current) return save;
+        const { game: _old, ...rest } = current;
+        return putSave(
+          save,
+          game.status === 'finished' ? rest : { ...rest, game: toProgress(game) },
+        );
+      });
+    }}
+  />
+{:else if screen.kind === 'skills'}
+  <SkillsScreen characterId={screen.characterId} />
+{:else if screen.kind === 'inventory'}
+  <InventoryScreen characterId={screen.characterId} />
+{:else if screen.kind === 'career'}
+  <CareerScreen characterId={screen.characterId} />
+{:else if screen.kind === 'event-round'}
+  {@const characterId = screen.characterId}
+  {@const entry = findSave(profile.save, characterId)}
+  {#if entry}
+    <PlayScreen
+      eventMode
+      initialCourseId={screen.courseId || undefined}
+      player={playerFromCharacter(entry.character)}
+      onExit={goBack}
+      onShot={(before, after) => recordShot(characterId, before, after)}
+      onFinished={(game) => {
+        recordFinished(characterId, game);
+        updateSave((save) =>
+          updateEntry(save, characterId, (e) => ({
+            ...e,
+            ...(e.career ? { career: recordEventRound(e.career, totalScore(game.scorecard).relative) } : {}),
+          })),
+        );
       }}
     />
-  {/key}
+  {/if}
+{:else if screen.kind === 'shop'}
+  <ShopScreen characterId={screen.characterId} />
+{:else if screen.kind === 'stats'}
+  <StatsScreen characterId={screen.characterId} />
+{:else if screen.kind === 'settings'}
+  <SettingsScreen onBack={goBack} />
+{:else}
+  <ScreenFrame title="Not built yet" onBack={goBack}>
+    <p>This screen arrives in a later step.</p>
+  </ScreenFrame>
 {/if}
-
-<aside class="menu">
-  {#if availableCourses.length > 1}
-    <label>
-      Course
-      <select value={courseId} onchange={(event) => chooseCourse(event.currentTarget.value)}>
-        {#each availableCourses as id (id)}
-          <option value={id}>{id}</option>
-        {/each}
-      </select>
-    </label>
-  {/if}
-  {#if course && course.holes.length > 1}
-    <div class="holes" role="group" aria-label="Hole">
-      {#each course.holes as option, index (option.id)}
-        <button type="button" class:active={index === holeIndex} onclick={() => chooseHole(index)}>
-          {index + 1}
-        </button>
-      {/each}
-    </div>
-  {/if}
-  {#if loading && !course}
-    <p class="hint">Loading course…</p>
-  {/if}
-  {#if errors.length > 0}
-    <div class="problems">
-      <h2>Could not load “{courseId}”</h2>
-      <ul>
-        {#each errors as message (message)}
-          <li>{message}</li>
-        {/each}
-      </ul>
-      {#if course}
-        <p class="hint">Still showing the last version that loaded. Fix the file and save.</p>
-      {/if}
-    </div>
-  {/if}
-</aside>
-
-<style>
-  .menu {
-    position: absolute;
-    left: 1rem;
-    bottom: 1rem;
-    max-width: 28rem;
-    max-height: 40%;
-    overflow-y: auto;
-    padding: 0.5rem 0.75rem;
-    background: var(--ui-bg);
-    border: 1px solid var(--ui-border);
-    border-radius: 4px;
-  }
-
-  .menu:empty {
-    display: none;
-  }
-
-  label {
-    display: block;
-    font-size: 0.85rem;
-    color: var(--ui-muted);
-  }
-
-  select,
-  button {
-    font: inherit;
-    color: var(--ui-text);
-    background: transparent;
-    border: 1px solid var(--ui-border);
-    padding: 0.2rem 0.6rem;
-    cursor: pointer;
-  }
-
-  select {
-    margin-left: 0.5rem;
-    background: var(--ui-bg);
-  }
-
-  .holes {
-    display: flex;
-    gap: 0.25rem;
-    margin-top: 0.5rem;
-  }
-
-  button.active {
-    background: var(--ui-active);
-    border-color: var(--ui-text);
-  }
-
-  .problems h2 {
-    margin: 0 0 0.25rem;
-    font-size: 1rem;
-    color: var(--ui-bad);
-  }
-
-  .problems ul {
-    margin: 0;
-    padding-left: 1.2rem;
-    font-size: 0.85rem;
-  }
-
-  .hint {
-    margin: 0.25rem 0 0;
-    font-size: 0.8rem;
-    color: var(--ui-muted);
-  }
-</style>

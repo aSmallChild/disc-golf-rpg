@@ -181,12 +181,18 @@ importers:
 
   apps/game:
     dependencies:
+      '@dgrpg/career':
+        specifier: workspace:*
+        version: link:../../packages/career
       '@dgrpg/course-format':
         specifier: workspace:*
         version: link:../../packages/course-format
       '@dgrpg/renderer':
         specifier: workspace:*
         version: link:../../packages/renderer
+      '@dgrpg/save':
+        specifier: workspace:*
+        version: link:../../packages/save
       '@dgrpg/sim':
         specifier: workspace:*
         version: link:../../packages/sim
@@ -210,6 +216,15 @@ importers:
         specifier: workspace:*
         version: link:../sim
 
+  packages/career:
+    dependencies:
+      '@dgrpg/course-format':
+        specifier: workspace:*
+        version: link:../course-format
+      '@dgrpg/sim':
+        specifier: workspace:*
+        version: link:../sim
+
   packages/course-format: {}
 
   packages/renderer:
@@ -227,6 +242,18 @@ importers:
       '@types/three':
         specifier: 0.186.0
         version: 0.186.0
+
+  packages/save:
+    dependencies:
+      '@dgrpg/career':
+        specifier: workspace:*
+        version: link:../career
+      '@dgrpg/course-format':
+        specifier: workspace:*
+        version: link:../course-format
+      '@dgrpg/sim':
+        specifier: workspace:*
+        version: link:../sim
 
   packages/sim:
     dependencies:

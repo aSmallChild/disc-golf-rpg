@@ -1,5 +1,5 @@
 ---
-status: blocked
+status: review
 size: L
 path: critical
 ideas: [tournaments.md]
@@ -50,5 +50,17 @@ Live bots on course, multiplayer, sponsors, event special rules beyond a label.
 Division count and names, season length, entry gates (skills or money), whether a bad season can relegate, how bots behave. Because `tournaments.md` is a draft, the model is *(suggestion)* throughout.
 
 ## Done when
-- [ ] A new career can play a full season of statistical events and show payouts.
-- [ ] Checks green.
+- [x] A new career can play a full season of statistical events and show payouts (model tested; the screen is a basic prototype, browser check by hand pending).
+- [x] Checks green.
+
+## Built (path B)
+Still **blocked on the user's decision about bots and tournaments** (both ideas are drafts), so everything is a prototype, kept small and easy to throw away.
+- `packages/career/src/career.ts`: `startCareer`, `seasonEvents`, `enterEvent` (pays the fee), `recordEventRound`, `finishEvent` (statistical field, leaderboard, payout, points), `endSeason` (promotion by points), `applyPayout`. Deterministic from the career seed. Tested: payouts sum to the pool, entry gate, determinism, full season, promotion.
+- `packages/career/src/divisions.ts`: all numbers in one place: 3 divisions (Local weekly, Regional, Pro tour), fees, pools, payout shares, bot strength, 6 events a season, rounds per event, season points per place, promotion thresholds, relegation off. All *(suggestion)*.
+- Statistical bots: each bot's round is the division's `botRelative` plus a per-day form and noise from the seeded RNG. Ties go to the bots. No bot plays a hole. Real bots would replace `botField` (`controllers-and-bot.md`).
+- `CareerScreen` (season calendar, enter, play rounds, finish, leaderboard, next season), reachable from the menu and the character landing page. Event rounds reuse `PlayScreen` in `eventMode` (no restart); each finished round feeds `recordEventRound` and the stats. Career state lives in `CharacterSave.career`.
+- Not done: event rules and weather (`EventDef` has no `rules`), entry gates by skill, a mid-round save for event rounds (leaving an event round loses that round), results screen beyond the leaderboard shown right after finishing, shop stock tiers by division.
+- Open questions for the user stay as listed above. Specific values to confirm: 3 divisions, 6 events, 2 or 3 rounds, entry fee $10/$40/$150, promotion at 18/24 points, relegation off.
+
+## User decisions (2026-11-30)
+- The starting numbers (3 divisions, 6 events, fees, promotion thresholds, no relegation) are a good starting point.

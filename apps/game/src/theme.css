@@ -7,6 +7,8 @@
   --ui-good: #8fa86a;
   --ui-bad: #b0704f;
   --ui-active: rgb(230 226 214 / 0.14);
+  --ui-focus: #d9c98a;
+  --menu-bg: #3a3d36;
   --ui-font: system-ui, sans-serif;
 }
 
@@ -19,4 +21,45 @@ body,
   background: #b7c2c9;
   color: var(--ui-text);
   font-family: var(--ui-font);
+}
+
+/* Shared menu pieces. */
+.btn {
+  font: inherit;
+  color: var(--ui-text);
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled),
+.btn:focus-visible {
+  background: var(--ui-active);
+  border-color: var(--ui-text);
+  outline: none;
+}
+
+.btn:disabled {
+  color: var(--ui-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.card {
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  padding: 0.75rem 1rem;
+}
+
+.muted {
+  color: var(--ui-muted);
+}
+
+.bad {
+  color: var(--ui-bad);
+}
+
+.good {
+  color: var(--ui-good);
 }

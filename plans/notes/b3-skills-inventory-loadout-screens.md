@@ -1,5 +1,5 @@
 ---
-status: ready
+status: review
 size: L
 path: critical
 ideas: [item-design-principle.md, skill-scoring.md]
@@ -41,4 +41,19 @@ Disc bag management, item acquisition (shop is B4).
 Number of loadouts. Whether loadouts can change mid-round (suggest no).
 
 ## Done when
-- [ ] Buying a skill and equipping an item persists and shows in the character summary.
+- [x] Buying a skill and equipping an item persists and shows in the character summary.
+
+## Built (path B)
+- All of A's contract is reached through `apps/game/src/sim-adapter.ts`, backed by fixtures in `apps/game/src/fixtures/` (8 skills, 5 items with a gain and a cost each, `playerFromCharacter`, weather). Swapping to A's real exports means editing that one file. `sim-adapter.test.ts` checks the fixture shape.
+- `SkillsScreen` (columns by depth, owned / buyable / locked with the reason), `InventoryScreen` (slots, equip, comparison panel, 3 named loadouts).
+- Loadouts are pure functions in `packages/career/src/loadouts.ts`, stored in `CharacterSave.loadouts` so `Character` in sim is unchanged.
+- *(suggestion)* New characters start with 3 skill points (`careerData.startingSkillPoints`), because no source of points is accepted. Without it nothing could be bought.
+- Open questions still open: number of loadouts (3 *(suggestion)*), changing loadouts mid-round (the UI only offers it outside a round).
+- Step 5 (wire real A exports) is blocked until A's branch merges.
+
+## User decisions (2026-11-30)
+- Five stored loadouts per character (`MAX_LOADOUTS`).
+- During a round two loadouts can be toggled. Between holes the player may change what they wear, but only from the gear they brought onto the course.
+- Built as `RoundKit` in `packages/career/src/kit.ts` (`makeKit`, `toggleKit`, `wearInKit`, tested). Before a round the course screen offers a second loadout to bring. `KitPanel` in the play screen switches loadouts any time and edits gear only after a hole is over. A toggle changes the player the sim sees from the next shot (`withPlayer`).
+- Assumption to confirm: "brought" means every item in the two chosen loadouts. The kit is not saved, so resuming a saved round starts with the character's worn loadout only. Event (career) rounds bring no second loadout yet.
+- Skill points: flagged for review. New characters start with 3 only so the screen works; no source of points is decided.

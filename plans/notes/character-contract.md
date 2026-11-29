@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 size: S
 path: critical
 ideas: [skill-scoring.md, item-design-principle.md, player-stats.md]
@@ -38,7 +38,10 @@ All exported from `@dgrpg/sim`, pure, plain data:
 B starts with fixtures that match these signatures, then swaps in A's exports when they exist on the merged branch.
 
 ## Requests from B
-(none yet)
+- Skill points have no source. B starts new characters with 3 (`careerData.startingSkillPoints` in `packages/career/src/data.ts`). A could define how points are earned (round results, level) and change that number.
+- `Refusal` is used as `{ allowed: false, why: string }`, matching `packages/sim/src/planned.ts`. B's fixtures use that shape, so A's `buySkill`, `equip` should return the same.
+- `SkillNode`, `Conditions` and `Refusal` types need to be exported from `@dgrpg/sim` so `sim-adapter.ts` can re-export them.
+- B's fixture `playerFromCharacter` fills the existing placeholder `Player`. Real item effects (gain and cost per item) should come from `itemEffects(id)` lines that match what the sim applies.
 
 ## Landed from A (2026-12-01, branch `path-a/systems`)
 All of "What B needs from A" is exported from `@dgrpg/sim` with the listed signatures: `skillTree`, `SkillNode` (also has `effects`), `canBuySkill`, `buySkill`, `awardSkillPoints`, `catalogue` (items also carry `hooks` and `tradeOff`), `itemEffects`, `equip`, `unequip`, `playerFromCharacter`, `beginnerCharacter`, `testerCharacter`, `Conditions`, `conditionsFor`, `describeConditions`, plus `readLevelOf`. `buySkill` and `equip` return `Character | Refusal`; tell them apart with `'allowed' in result` (`Refusal = { allowed: false, why }`). `canBuySkill` returns `{ ok: true } | Refusal`. Added to `Character`: nothing. `createRound(hole, player, seed, conditions?)` takes weather as an optional fourth argument. Derive the `Player` with `playerFromCharacter(character)`.
@@ -51,5 +54,8 @@ All of "What B needs from A" is exported from `@dgrpg/sim` with the listed signa
 - `describeConditions` hides rain from low perception, see a4.
 
 ## Done when
-- [ ] Both branches build alone from the base.
-- [ ] A merge of both branches typechecks after swapping fixtures for real exports.
+- [x] Both branches build alone from the base (B checked: typecheck, tests, lint, build pass).
+- [x] A merge of both branches typechecks after swapping fixtures for real exports (2026-12-01: merged into master, `apps/game/src/sim-adapter.ts` re-exports `@dgrpg/sim`, fixtures deleted; typecheck, 250 tests, lint, build pass).
+
+## Path B status
+B reaches A's work through `apps/game/src/sim-adapter.ts` only. To merge: replace the re-exports in that file with `@dgrpg/sim` imports and delete `apps/game/src/fixtures/`. `sim-adapter.test.ts` then checks the real exports.

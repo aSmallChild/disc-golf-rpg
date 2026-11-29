@@ -1,4 +1,5 @@
 <script lang="ts">
+import { strokeCap } from '@dgrpg/career';
 import { type Hole, regionAt, regionCentre, type Vec2 } from '@dgrpg/course-format';
 import type { CameraViewName } from '@dgrpg/renderer';
 import {
@@ -10,7 +11,6 @@ import {
   basketZoneLabel,
   basketZones,
   checkAction,
-  createRound,
   distanceToBasket,
   holeResultLabel,
   lineBulge,
@@ -25,7 +25,6 @@ import {
   type ThrowEvent,
   type ThrowLine,
   type ThrowType,
-  tester,
   throwLines,
   throwTypeLabels,
   throwTypes,
@@ -37,19 +36,28 @@ import Reasons from './Reasons.svelte';
 
 const {
   courseName,
+  holeNumber,
+  holeCount,
   hole,
-  resume,
+  initial,
   onRound,
+  onShot,
+  onNext,
+  nextLabel,
 }: {
   courseName: string;
+  holeNumber: number;
+  holeCount: number;
   hole: Hole;
-  /** A round carried over from before a course reload, so the lie survives a file edit. */
-  resume: RoundState | undefined;
+  /** The round to show: a fresh hole, or one carried over from before a course reload. */
+  initial: RoundState;
   onRound: (round: RoundState) => void;
+  /** After a throw's playback: the round before and after, for stats. */
+  onShot?: ((before: RoundState, after: RoundState) => void) | undefined;
+  /** Moves on once the hole is over. */
+  onNext: () => void;
+  nextLabel: string;
 } = $props();
-
-/** Every Planned Shot and line unlocked for play-testing, until the skill tree exists. */
-const player = tester;
 
 const views: readonly { readonly name: CameraViewName; readonly label: string }[] = [
   { name: 'overview', label: 'Overview' },
@@ -61,10 +69,10 @@ type Mode = 'standard' | 'planned';
 type PuttChoice = BasketZone | 'standard';
 type Screen = { readonly x: number; readonly y: number };
 
-const startRound = (): RoundState => resume ?? createRound(hole, player, Date.now() >>> 0);
-
 let canvas: GameCanvas | undefined = $state();
-let round = $state.raw(startRound());
+// The parent owns the game and remounts this screen per hole, so the prop only seeds the round.
+let round = $state.raw(untrack(() => initial));
+const player = $derived(round.player);
 let mode = $state<Mode>('standard');
 let line = $state<ThrowLine>('straight');
 let throwType = $state<ThrowType>('backhand');
@@ -152,10 +160,10 @@ $effect(() => {
   onRound(round);
 });
 
-// After a course reload the scene is new: put the disc back where it was.
+// A new scene (course reload or next hole) starts at the tee: put the disc where the round says.
 let restored = false;
 $effect(() => {
-  if (!canvas || restored || !resume) return;
+  if (!canvas || restored) return;
   restored = true;
   untrack(() => {
     if (round.status !== 'holed') canvas?.setLie(round.lie);
@@ -217,7 +225,9 @@ const doThrow = async () => {
   lastEvents = [];
   canvas?.setAim(round.lie, undefined);
   await canvas?.play(result.events);
+  const before = round;
   round = result.state;
+  onShot?.(before, result.state);
   lastEvents = result.events;
   target = undefined;
   planned = undefined;
@@ -229,24 +239,15 @@ const doThrow = async () => {
   canvas?.showView(round.status === 'holed' ? 'basket' : 'lie', round.lie);
 };
 
-const playAgain = () => {
-  round = createRound(hole, player, Date.now() >>> 0);
-  lastEvents = [];
-  target = undefined;
-  planned = undefined;
-  puttChoice = 'standard';
-  canvas?.setLie(round.lie);
-  canvas?.showView('lie', round.lie);
-};
+const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap(hole.par));
 </script>
 
 <GameCanvas bind:this={canvas} {hole} {onGroundClick} {onGroundHover} />
 
 <aside class="panel">
   <h1>{courseName}</h1>
-  <p>Hole {hole.id} · Par {hole.par} · Strokes {round.strokes}</p>
+  <p>Hole {holeNumber} of {holeCount} · Par {hole.par} · Strokes {round.strokes}</p>
   <p>{Math.round(distanceToBasket(round))} m to the basket</p>
-  <p class="hint">Testing profile: every Big Brained Shot and line unlocked.</p>
 
   <div class="row" role="group" aria-label="Camera view">
     {#each views as view (view.name)}
@@ -261,7 +262,13 @@ const playAgain = () => {
     <p class="result" in:fly={{ y: 8, duration: 250 }}>
       Holed in {round.strokes}: <strong>{holeResultLabel(round.strokes, hole.par)}</strong>
     </p>
-    <button type="button" onclick={playAgain}>Play again</button>
+    <button type="button" onclick={onNext}>{nextLabel}</button>
+  {:else if capped && !throwing}
+    <!-- Stroke cap: a suggestion in round-loop.md, pending the user's answer. -->
+    <p class="result bad" in:fly={{ y: 8, duration: 250 }}>
+      {round.strokes} strokes. That is enough for one hole: pick up and walk on.
+    </p>
+    <button type="button" onclick={onNext}>{nextLabel}</button>
   {:else if throwing}
     <p class="status">Disc in the air…</p>
   {:else if kind === 'putt'}
