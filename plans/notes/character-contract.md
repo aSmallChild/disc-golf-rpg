@@ -32,7 +32,7 @@ All exported from `@dgrpg/sim`, pure, plain data:
 - `catalogue: readonly ItemSummary[]` and `itemEffects(id)` for tooltips: `readonly string[]` of short effect lines.
 - `equip(character, id): Character | Refusal`, `unequip(character, slot): Character`.
 - `playerFromCharacter(character): Player` (the sim's `Player` type stays, now derived).
-- `describeConditions(conditions, character): string` for the weather line shown at a hole start (vague at low Read, `ideas/weather.md`).
+- `describeConditions(conditions, character): string` for the weather line shown at a hole start (vague at low Perception, `ideas/weather.md`).
 - `Conditions` type and `conditionsFor(course, holeIndex, seed): Conditions`.
 
 B starts with fixtures that match these signatures, then swaps in A's exports when they exist on the merged branch.
@@ -44,6 +44,7 @@ B starts with fixtures that match these signatures, then swaps in A's exports wh
 All of "What B needs from A" is exported from `@dgrpg/sim` with the listed signatures: `skillTree`, `SkillNode` (also has `effects`), `canBuySkill`, `buySkill`, `awardSkillPoints`, `catalogue` (items also carry `hooks` and `tradeOff`), `itemEffects`, `equip`, `unequip`, `playerFromCharacter`, `beginnerCharacter`, `testerCharacter`, `Conditions`, `conditionsFor`, `describeConditions`, plus `readLevelOf`. `buySkill` and `equip` return `Character | Refusal`; tell them apart with `'allowed' in result` (`Refusal = { allowed: false, why }`). `canBuySkill` returns `{ ok: true } | Refusal`. Added to `Character`: nothing. `createRound(hole, player, seed, conditions?)` takes weather as an optional fourth argument. Derive the `Player` with `playerFromCharacter(character)`.
 
 ## Changes from A after the first landing (2026-12-01)
+- `AttributeId` `read` is now `perception` (user's choice of default name; `attributes.perception`). `readLevelOf` is gone, use `perceptionOf`. `HoleView.setWeather` takes the perception level.
 - `AttributeId` and `Attributes` gained `strength`. A fixture that builds `Attributes` by hand needs it; `newCharacter` already has it.
 - `RoundState.conditions` is required (default `calmDay`). `createRound(hole, player, seed, conditions?)` is unchanged for callers.
 - New exports: `addToInventory` (refuses over the carry limit), `carryCapacity`, `carriedWeight`, `itemWeight`, `perceptionOf`, attribute checks. `Item` has `weight` (kg).
