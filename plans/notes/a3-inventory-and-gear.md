@@ -53,6 +53,9 @@ Discs and the disc schema, durability, caddies, shop UI, item acquisition rules.
 - Distance hooks change the range, so the distance line in the breakdown changes too.
 - Not built: item swap is untested because the catalogue has one item per slot, a heavier-bag carry limit, surface hooks (ice, rough ground), composure and action-time hooks (nerves and AP do not exist).
 
+## Carry weight (user direction 2026-12-01)
+Yes to a carry limit, based on Strength: capacity = 2 kg + 1.5 kg per Strength point (*(suggestion)*, 5 kg at the starting 2). Items have a `weight`; `addToInventory` refuses what does not fit; `carriedWeight`, `itemWeight` and `carryCapacity` are exported. Equipped and unequipped items both count. Discs will need weights when the disc schema lands.
+
 ## Open questions for the user
 The five starter items and their numbers are *(suggestion)*. Is a carry or weight limit wanted? Should shoes and cap hooks that need surfaces, nerves or AP wait for those systems?
 

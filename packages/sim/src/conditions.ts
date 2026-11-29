@@ -15,6 +15,7 @@ export type Conditions = {
   readonly gusts?: readonly number[];
 };
 
+/** Fine weather with no wind: the default for every hole that has no weather of its own. */
 export const calmDay: Conditions = {
   wind: { dir: 0, speed: 0 },
   rain: 0,

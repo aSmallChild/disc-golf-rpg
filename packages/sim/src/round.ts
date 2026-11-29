@@ -6,7 +6,7 @@ import {
   plannedPuttReasons,
   resolvePlannedPutt,
 } from './basket-zones.ts';
-import type { Conditions } from './conditions.ts';
+import { type Conditions, calmDay } from './conditions.ts';
 import type { Reason, ThrowEvent } from './events.ts';
 import type { FlightLeg } from './flight.ts';
 import { distance2 } from './geometry.ts';
@@ -26,8 +26,8 @@ export type RoundState = {
   readonly strokes: number;
   readonly status: 'playing' | 'holed';
   readonly rng: Rng;
-  /** The weather on this hole. Missing means calm, so older saved rounds still play. */
-  readonly conditions?: Conditions;
+  /** The weather on this hole. Always there; `calmDay` (fine, no wind) unless the course says otherwise. */
+  readonly conditions: Conditions;
 };
 
 /**
@@ -56,7 +56,7 @@ export const createRound = (
   hole: Hole,
   player: Player,
   seed: number,
-  conditions?: Conditions,
+  conditions: Conditions = calmDay,
 ): RoundState => ({
   hole,
   player,
@@ -64,14 +64,14 @@ export const createRound = (
   strokes: 0,
   status: 'playing',
   rng: createRng(seed),
-  ...(conditions ? { conditions } : {}),
+  conditions,
 });
 
 /** What the roll modifiers may look at beyond the player: the hole and the weather. */
 export const envOf = (state: RoundState): RollEnv => ({
   hole: state.hole,
   throwIndex: state.strokes,
-  ...(state.conditions ? { conditions: state.conditions } : {}),
+  conditions: state.conditions,
 });
 
 export const shotKind = (state: RoundState): ShotKind =>

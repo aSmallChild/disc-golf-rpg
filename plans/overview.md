@@ -128,6 +128,7 @@ Draft ideas worth planning once accepted, with the decision needed.
 Nothing here blocks starting `course-files`.
 
 ## 7. Changelog
+- 2026-12-01 (path A, user feedback): weather always present (default fine, no wind). Attribute engine table with checks (`attributes.ts`), `strength` added. Carry weight from Strength. Rain hidden by perception with witty unsure lines. See a1, a3, a4.
 - 2026-12-01 (path A): A4 built and in Review. Optional `weather` in the course format (no version bump), `conditionsFor`, `windAt`, `weatherSource`, `describeConditions`, renderer `setWeather`. Path A finished: everything B needs is exported, see [character-contract](notes/character-contract.md). See [a4](notes/a4-weather-v1.md).
 - 2026-12-01 (path A): A3 built and in Review. `gear.ts` with 5 starter items, `equip`, `unequip`, `itemEffects`, `ConditionTest`, backfire by skill. See [a3](notes/a3-inventory-and-gear.md).
 - 2026-12-01 (path A): A2 built and in Review. `skill-tree.ts` with 14 nodes, `buySkill`, `canBuySkill`, `awardSkillPoints`, `unlocksOf`; `tester` is now a character with the unlock nodes bought. See [a2](notes/a2-skill-tree-v1.md).

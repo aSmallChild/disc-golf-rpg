@@ -15,6 +15,21 @@ export const SKILL_POINTS_PER_STROKE = 5;
 export const STARTING_SKILL = 2;
 export const STARTING_MAX_RANGE = 110;
 
+/** Attribute engine numbers (`attributes.ts`). */
+export const attributeTuning = {
+  armRangePerPoint: ARM_RANGE_PER_POINT,
+  touchChancePerPoint: TOUCH_CHANCE_PER_POINT,
+  /** Carry limit in kg: base plus this per Strength point. */
+  carryBase: 2,
+  carryPerStrength: 1.5,
+  /** Read at which the character notices the weather, and at which they see all of it. */
+  perceptionNoticesAt: 3,
+  perceptionSeesAllAt: 5,
+  /** Attribute checks: base chance, and points per attribute point or difficulty step. */
+  checkBase: 50,
+  checkPerPoint: 10,
+} as const;
+
 /** Weather (A4). Wind speeds are m/s; chance values are points; range, scatter and roll values are percent. */
 export const weatherTuning = {
   /** A new gust level holds for at least this many throws. */
@@ -49,7 +64,4 @@ export const weatherTuning = {
   duskPutt: 2,
   nightRelease: 8,
   nightPutt: 5,
-  /** Read needed to see the wind direction, and to see everything. Below the first it is all vague. */
-  readSeesDirection: 3,
-  readSeesAll: 5,
 } as const;

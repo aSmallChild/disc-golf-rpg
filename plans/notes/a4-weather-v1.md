@@ -60,6 +60,11 @@ Snow and ice ground, lightning, fog, freeze map, heat and stamina.
 - Gear ties through `ConditionTest` (A3), see `weather.test.ts`.
 - Renderer: `HoleView.setWeather(conditions | undefined, readLevel)`. Rain is always drawn, wind lines only at Read level 2. Spec function tested, the WebGL part is not (no browser check done).
 
+## User direction 2026-12-01
+- Weather is always there. `RoundState.conditions` is required and `createRound` defaults to `calmDay` (fine, no wind). A course with no weather spec gives `calmDay`.
+- Rain follows perception. `Player.perception` (0 to 2) comes from the attribute table. At 0 the start-of-hole text only says things like "It might be raining, but you are not sure." (three lines, picked from the conditions, never random; shown on every wet hole and on about a quarter of dry ones so the line proves nothing). At 1 it says "It is wet out.", at 2 it names raining or pouring. The breakdown label follows the same rule ("Maybe rain (you can't tell)"), but the grip penalty still applies and shows its value. Baseline Read 2 counts as no perception, so a fresh character always gets the unsure line when it rains.
+- Still open: the same hiding for wind direction, dusk and heat is not applied beyond the existing vague wind words.
+
 ## Open questions for the user
 Wind effect sizes are *(suggestion)*, all in `weatherTuning` (`tuning.ts`). Three Read levels (vague, direction, numbers) at Read 3 and 5 *(suggestion)*. Course-level and per-hole weather are both supported. The compass (-z is north) is a guess. Putts ignore wind. Rain always visible even at low Read, only wind lines are gated. Snow, ice, fog, lightning, heat and stamina are not built.
 

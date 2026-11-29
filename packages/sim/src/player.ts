@@ -39,6 +39,8 @@ export type Player = {
   readonly throwTypes: readonly ThrowType[];
   /** Which heights a Planned Shot can use. Normal is always there. */
   readonly shotHeights: readonly ShotHeight[];
+  /** How much of the weather the character notices (`attributes.ts`). Missing means everything. */
+  readonly perception?: 0 | 1 | 2;
   /** Modifiers from the character's attributes, skills and gear, as plain data. */
   readonly rules?: readonly Modifier[];
 };

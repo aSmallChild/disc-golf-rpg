@@ -1,3 +1,4 @@
+import { carryCapacity } from './attributes.ts';
 import type { Character, ItemId, ItemSlot, ItemSummary } from './character.ts';
 import { type ConditionTest, describeTest } from './conditions.ts';
 import type { Modifier, ModifierKind, RollKind } from './modifiers.ts';
@@ -26,6 +27,8 @@ export type ItemHook = {
 };
 
 export type Item = ItemSummary & {
+  /** Kilograms. What you can carry depends on Strength (`carryCapacity` in `attributes.ts`). */
+  readonly weight: number;
   readonly hooks: readonly ItemHook[];
   readonly tradeOff: string;
 };
@@ -39,6 +42,7 @@ export const catalogue: readonly Item[] = [
     name: 'Chalk bag',
     slot: 'bag',
     price: 15,
+    weight: 1,
     description: 'Dry hands for wet and sweaty days.',
     hooks: [
       { roll: 'release', kind: 'chance', value: 4, label: 'dry grip', when: rain },
@@ -52,6 +56,7 @@ export const catalogue: readonly Item[] = [
     name: 'Cap',
     slot: 'head',
     price: 12,
+    weight: 0.5,
     description: 'Shade for the eyes.',
     hooks: [
       { roll: 'release', kind: 'chance', value: 3, label: 'shade', when: sun },
@@ -64,6 +69,7 @@ export const catalogue: readonly Item[] = [
     name: 'Sunglasses',
     slot: 'eyes',
     price: 25,
+    weight: 0.3,
     description: 'Cut the glare, lose the dark.',
     hooks: [
       { roll: 'release', kind: 'chance', value: 5, label: 'no glare', when: sun },
@@ -91,6 +97,7 @@ export const catalogue: readonly Item[] = [
     name: 'Rain jacket',
     slot: 'body',
     price: 30,
+    weight: 2,
     description: 'Keeps the arms dry.',
     hooks: [
       { roll: 'release', kind: 'chance', value: 5, label: 'dry arms', when: rain },
@@ -104,6 +111,7 @@ export const catalogue: readonly Item[] = [
     name: 'Grippy shoes',
     slot: 'feet',
     price: 20,
+    weight: 1.5,
     description: 'A planted stance.',
     hooks: [
       {
@@ -123,10 +131,31 @@ export const catalogue: readonly Item[] = [
 
 export const itemById = (id: ItemId): Item | undefined => catalogue.find((item) => item.id === id);
 
+export const itemWeight = (id: ItemId): number => itemById(id)?.weight ?? 0;
+
+/** Weight of everything in the bag, equipped or not. */
+export const carriedWeight = (character: Character): number =>
+  character.inventory.reduce((sum, id) => sum + itemWeight(id), 0);
+
 /** The order slots are listed in, so the breakdown stays stable. */
 const slotOrder: readonly ItemSlot[] = ['head', 'eyes', 'hands', 'body', 'feet', 'bag'];
 
 const refuse = (why: string): Refusal => ({ allowed: false, why });
+
+/** Puts an item in the inventory if the character can carry it. Strength sets the limit. */
+export const addToInventory = (character: Character, id: ItemId): Character | Refusal => {
+  const item = itemById(id);
+  if (!item) return refuse('There is no such item.');
+  if (character.inventory.includes(id)) return refuse(`You already carry ${item.name}.`);
+  const carried = carriedWeight(character);
+  const capacity = carryCapacity(character);
+  if (carried + item.weight > capacity) {
+    return refuse(
+      `${item.name} weighs ${item.weight} kg and you are already hauling ${carried} of ${capacity} kg. Your arms are full.`,
+    );
+  }
+  return { ...character, inventory: [...character.inventory, id] };
+};
 
 /** One item per slot. Equipping into a full slot swaps. Only owned items can be equipped. */
 export const equip = (character: Character, id: ItemId): Character | Refusal => {

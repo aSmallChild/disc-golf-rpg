@@ -63,6 +63,9 @@ Luck spread (`luck-v1`), nerves, tilt, AP, gear and skills content (A2, A3), wea
 - `RoundState.conditions?` and `createRound(hole, player, seed, conditions?)`. `envOf(state)` feeds the hole and weather to sources. `Player` is kept as the roll view, so `RoundState` stays small.
 - Golden hashes (`golden.test.ts`) prove identical events for fixed seeds.
 
+## Attribute engine (user direction 2026-12-01)
+The user will review attributes in detail later; for now the engine matters. `attributes.ts` holds one table (`attributeEffects`) saying what each attribute does: roll modifiers, range, carry weight, perception, or reserved (waiting for a system). Everything else asks it (`attributeModifiers`, `rangeAdjustment`, `carryCapacity`, `perceptionOf`). `rollAttributeCheck` / `attributeCheckChance` give any system a seeded, reasoned d100 check on an attribute. Added `strength` to `AttributeId`. `read` stands in for perception until the review decides. Numbers in `attributeTuning`.
+
 ## Open questions for the user
 - Confirm attribute names (`AttributeId`). Until then they are *(suggestion)*.
 - Skill level to chance: 5 points per stroke is a placeholder.

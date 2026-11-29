@@ -12,7 +12,7 @@ import type { Character } from './character.ts';
 import { beginnerCharacter, playerFromCharacter } from './character-player.ts';
 import { type Conditions, calmDay } from './conditions.ts';
 import { equip } from './gear.ts';
-import { beginner } from './player.ts';
+import { beginner, type Player } from './player.ts';
 import { puttChance } from './putt.ts';
 import { apply, createRound, previewReasons } from './round.ts';
 import { flatHole } from './test-hole.ts';
@@ -164,7 +164,8 @@ describe('windAt', () => {
 });
 
 describe('weather in the chances', () => {
-  const reasons = (conditions: Conditions, player = beginner) =>
+  const sighted: Player = { ...beginner, perception: 2 };
+  const reasons = (conditions: Conditions, player = sighted) =>
     throwReasons(player, lie, target, { kind: 'standard' }, withConditions(conditions));
   const calm = reasons(calmDay);
 
@@ -245,7 +246,7 @@ describe('weather in the chances', () => {
   it('calm weather changes nothing, and a missing hole in the env skips wind only', () => {
     expect(reasons(calmDay)).toEqual(throwReasons(beginner, lie, target));
     const noHole = throwReasons(
-      beginner,
+      sighted,
       lie,
       target,
       { kind: 'standard' },
@@ -273,7 +274,7 @@ describe('weather in the chances', () => {
     const wet = steady(0, 0, { rain: 1 });
     expect(sum(reasons(wet, player)) - sum(reasons(wet))).not.toBe(0);
     expect(reasons(wet, player).map((reason) => reason.source)).toEqual(
-      expect.arrayContaining(['Rain (slippery grip)', 'Rain jacket (dry arms)']),
+      expect.arrayContaining(["Maybe rain (you can't tell)", 'Rain jacket (dry arms)']),
     );
     expect(reasons(calmDay, player).map((reason) => reason.source)).not.toContain('Rain jacket (dry arms)');
   });
@@ -306,8 +307,10 @@ describe('describeConditions', () => {
     const vague = describeConditions(weather, withRead(2));
     const direction = describeConditions(weather, withRead(3));
     const full = describeConditions(weather, withRead(5));
-    expect(vague).toBe('Properly windy. It is raining. Light is fading.');
-    expect(direction).toBe('Properly windy, blowing towards the east. It is raining. Light is fading.');
+    expect(vague).toBe(
+      'Properly windy. Something is landing on you. Rain, or you. Hard to say. Light is fading.',
+    );
+    expect(direction).toBe('Properly windy, blowing towards the east. It is wet out. Light is fading.');
     expect(full).toBe('Wind 6.4 m/s towards the east, 12°C. It is raining. Light is fading.');
     expect(vague).not.toContain('east');
     expect(vague).not.toContain('6.4');

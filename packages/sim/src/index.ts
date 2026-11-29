@@ -1,3 +1,4 @@
+export * from './attributes.ts';
 export * from './basket-zones.ts';
 export * from './character.ts';
 export * from './character-player.ts';
