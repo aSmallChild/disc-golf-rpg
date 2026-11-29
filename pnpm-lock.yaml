@@ -210,6 +210,15 @@ importers:
         specifier: workspace:*
         version: link:../sim
 
+  packages/career:
+    dependencies:
+      '@dgrpg/course-format':
+        specifier: workspace:*
+        version: link:../course-format
+      '@dgrpg/sim':
+        specifier: workspace:*
+        version: link:../sim
+
   packages/course-format: {}
 
   packages/renderer:
