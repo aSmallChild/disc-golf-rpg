@@ -40,6 +40,9 @@ B starts with fixtures that match these signatures, then swaps in A's exports wh
 ## Requests from B
 (none yet)
 
+## Landed from A (2026-12-01, branch `path-a/systems`)
+All of "What B needs from A" is exported from `@dgrpg/sim` with the listed signatures: `skillTree`, `SkillNode` (also has `effects`), `canBuySkill`, `buySkill`, `awardSkillPoints`, `catalogue` (items also carry `hooks` and `tradeOff`), `itemEffects`, `equip`, `unequip`, `playerFromCharacter`, `beginnerCharacter`, `testerCharacter`, `Conditions`, `conditionsFor`, `describeConditions`, plus `readLevelOf`. `buySkill` and `equip` return `Character | Refusal`; tell them apart with `'allowed' in result` (`Refusal = { allowed: false, why }`). `canBuySkill` returns `{ ok: true } | Refusal`. Added to `Character`: nothing. `createRound(hole, player, seed, conditions?)` takes weather as an optional fourth argument. Derive the `Player` with `playerFromCharacter(character)`.
+
 ## Done when
 - [ ] Both branches build alone from the base.
 - [ ] A merge of both branches typechecks after swapping fixtures for real exports.

@@ -29,4 +29,7 @@ export const palette = {
   regionSelected: 0xf3ead0,
   /** Regions the player can't plan into yet: a dull rust. */
   regionLocked: 0x8a5a44,
+  /** Weather streaks: pale and thin so they read against grass and sky without looking vivid. */
+  rain: 0xc9d2d8,
+  windLine: 0xe6dcc8,
 } as const;

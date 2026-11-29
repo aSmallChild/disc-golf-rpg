@@ -1,5 +1,5 @@
 ---
-status: ready
+status: review
 size: L
 path: critical
 ideas: [weather.md]
@@ -51,9 +51,18 @@ Determinism, wind bounds, min gust time, headwind lowers distance, rain lowers g
 ## Out of scope
 Snow and ice ground, lightning, fog, freeze map, heat and stamina.
 
+## Built (2026-12-01)
+- `course-format`: optional `weather?: WeatherSpec` on `Course` and `Hole` (additive, so **no version bump and no migration**; a hole's fields override the course's). Validated in `parseCourse`, tests in `weather.test.ts`.
+- `conditions.ts`: `Conditions` (with optional `gusts`), `ConditionTest`, `conditionHolds`.
+- `weather.ts`: `conditionsFor(course, holeIndex, seed)` on its own seed stream (never touches the throw RNG), gusts with a minimum hold of 2 throws, `windAt` (gusts by throw number, hilltop boost, tree shelter), `weatherSource`, `readLevelOf`, `describeConditions`. Calm when no spec.
+- Effects: headwind (chance and range), tailwind (range), crosswind (chance and scatter), rain (grip on throws and putts, shorter roll-out), dusk and night (accuracy). Wind effects need the hole, so previews without a hole show rain and light only. Lay-ups and tap-ins ignore weather.
+- `RoundState.conditions?`, `createRound(hole, player, seed, conditions?)`, `throwIndex` comes from strokes.
+- Gear ties through `ConditionTest` (A3), see `weather.test.ts`.
+- Renderer: `HoleView.setWeather(conditions | undefined, readLevel)`. Rain is always drawn, wind lines only at Read level 2. Spec function tested, the WebGL part is not (no browser check done).
+
 ## Open questions for the user
-Wind effect sizes are *(suggestion)*. How many Read levels (3 suggested: vague, direction, full). Course-level weather only, or per hole?
+Wind effect sizes are *(suggestion)*, all in `weatherTuning` (`tuning.ts`). Three Read levels (vague, direction, numbers) at Read 3 and 5 *(suggestion)*. Course-level and per-hole weather are both supported. The compass (-z is north) is a guess. Putts ignore wind. Rain always visible even at low Read, only wind lines are gated. Snow, ice, fog, lightning, heat and stamina are not built.
 
 ## Done when
-- [ ] A windy hole plays visibly differently and the reasons say why.
-- [ ] Checks green.
+- [x] A windy hole plays visibly differently and the reasons say why (sim reasons and renderer wind lines; browser look not checked).
+- [x] Checks green.
