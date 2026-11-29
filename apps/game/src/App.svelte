@@ -1,16 +1,19 @@
 <script lang="ts">
-import type { GameState } from '@dgrpg/career';
 import {
   condense,
+  type GameState,
+  makeKit,
+  type NamedLoadout,
   recordEventRound,
   recordEvents,
   recordRound,
   statEventsFrom,
   toProgress,
   totalScore,
+  usableLoadout,
 } from '@dgrpg/career';
 import { findSave, putSave, updateEntry, withLast } from '@dgrpg/save';
-import { type RoundState, tester } from '@dgrpg/sim';
+import { type Loadout, type RoundState, tester } from '@dgrpg/sim';
 import { onMount } from 'svelte';
 import CareerScreen from './CareerScreen.svelte';
 import CharacterLanding from './CharacterLanding.svelte';
@@ -61,6 +64,17 @@ const recordFinished = (characterId: string, game: GameState) => {
   );
 };
 
+/** The gear taken onto the course: what is worn, plus an optional second loadout to toggle to. */
+const kitFor = (
+  worn: Loadout,
+  inventory: readonly string[],
+  stored: readonly NamedLoadout[],
+  secondId: string | undefined,
+) => {
+  const second = stored.find((candidate) => candidate.id === secondId);
+  return makeKit(worn, second ? usableLoadout(second.loadout, inventory) : undefined);
+};
+
 const continueLast = () => {
   if (lastEntry) openLanding(lastEntry.character.id);
 };
@@ -81,7 +95,7 @@ const continueLast = () => {
       {
         label: 'Quick round',
         hint: 'Tester, everything unlocked',
-        run: () => goTo({ kind: 'play', characterId: undefined, courseId: '', resume: false }),
+        run: () => goTo({ kind: 'play', characterId: undefined, courseId: '', resume: false, secondLoadoutId: undefined }),
       },
       {
         label: 'Career',
@@ -100,10 +114,11 @@ const continueLast = () => {
   <CourseSelect
     onBack={goBack}
     lastCourseId={profile.save.lastCourseId}
-    onPlay={(courseId) => {
+    loadouts={(screen.characterId ? findSave(profile.save, screen.characterId)?.loadouts : undefined) ?? []}
+    onPlay={(courseId, secondLoadoutId) => {
       const characterId = screen.characterId;
       if (characterId) updateSave((save) => withLast(save, characterId, courseId));
-      goTo({ kind: 'play', characterId, courseId, resume: false });
+      goTo({ kind: 'play', characterId, courseId, resume: false, secondLoadoutId });
     }}
   />
 {:else if screen.kind === 'play'}
@@ -113,6 +128,8 @@ const continueLast = () => {
     initialCourseId={screen.courseId || undefined}
     player={entry ? playerFromCharacter(entry.character) : tester}
     resume={screen.resume ? entry?.game : undefined}
+    kit={entry ? kitFor(entry.character.loadout, entry.character.inventory, entry.loadouts, screen.secondLoadoutId) : undefined}
+    playerFor={entry ? (loadout) => playerFromCharacter({ ...entry.character, loadout }) : undefined}
     onExit={goHome}
     onShot={(before, after) => {
       if (characterId) recordShot(characterId, before, after);

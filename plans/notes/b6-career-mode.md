@@ -61,3 +61,6 @@ Still **blocked on the user's decision about bots and tournaments** (both ideas 
 - `CareerScreen` (season calendar, enter, play rounds, finish, leaderboard, next season), reachable from the menu and the character landing page. Event rounds reuse `PlayScreen` in `eventMode` (no restart); each finished round feeds `recordEventRound` and the stats. Career state lives in `CharacterSave.career`.
 - Not done: event rules and weather (`EventDef` has no `rules`), entry gates by skill, a mid-round save for event rounds (leaving an event round loses that round), results screen beyond the leaderboard shown right after finishing, shop stock tiers by division.
 - Open questions for the user stay as listed above. Specific values to confirm: 3 divisions, 6 events, 2 or 3 rounds, entry fee $10/$40/$150, promotion at 18/24 points, relegation off.
+
+## User decisions (2026-11-30)
+- The starting numbers (3 divisions, 6 events, fees, promotion thresholds, no relegation) are a good starting point.

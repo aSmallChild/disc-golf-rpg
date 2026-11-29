@@ -3,19 +3,27 @@ import {
   advanceHole,
   type GameProgress,
   type GameState,
+  holeIsOver,
+  kitLoadout,
+  type RoundKit,
   restoreGame,
   startGame,
+  toggleKit,
   toProgress,
   totalScore,
+  wearInKit,
+  withPlayer,
   withRound,
 } from '@dgrpg/career';
 import type { Course } from '@dgrpg/course-format';
-import { formatScore, type Player, type RoundState } from '@dgrpg/sim';
+import { formatScore, type ItemSlot, type Loadout, type Player, type RoundState } from '@dgrpg/sim';
 import { onMount, untrack } from 'svelte';
 import { availableCourses, loadCourse, watchCourses } from './course-loader.ts';
 import HoleScreen from './HoleScreen.svelte';
+import KitPanel from './KitPanel.svelte';
 import Scorecard from './Scorecard.svelte';
 import ScreenFrame from './ScreenFrame.svelte';
+import { catalogue } from './sim-adapter.ts';
 
 const {
   initialCourseId,
@@ -26,6 +34,8 @@ const {
   onFinished,
   onShot,
   eventMode = false,
+  kit: initialKit,
+  playerFor,
 }: {
   initialCourseId: string | undefined;
   player: Player;
@@ -40,6 +50,10 @@ const {
   onShot?: ((before: RoundState, after: RoundState) => void) | undefined;
   /** A career event round: no restart, and the exit goes back to the career screen. */
   eventMode?: boolean;
+  /** Gear brought onto the course. Without it the round has no gear controls. */
+  kit?: RoundKit | undefined;
+  /** Builds the sim player for a worn loadout. */
+  playerFor?: ((loadout: Loadout) => Player) | undefined;
 } = $props();
 
 // The picker can switch course, so the prop only seeds it.
@@ -51,6 +65,9 @@ let errors = $state.raw<readonly string[]>(
   availableCourses.length === 0 ? ['No courses found in courses/.'] : [],
 );
 let showCard = $state(false);
+let kit = $state.raw<RoundKit | undefined>(untrack(() => initialKit));
+/** Bumped on a gear change so the hole screen picks up the new player. */
+let gearVersion = $state(0);
 let notice = $state<string | undefined>(undefined);
 let resumeOnce = untrack(() => resume);
 
@@ -96,6 +113,20 @@ const restart = () => {
   showCard = false;
 };
 
+const applyKit = (next: RoundKit) => {
+  kit = next;
+  if (game && playerFor) game = withPlayer(game, playerFor(kitLoadout(next)));
+  gearVersion += 1;
+};
+
+const wear = (slot: ItemSlot, itemId: string | undefined) => {
+  if (!kit) return;
+  const slotOf = (id: string) => catalogue.find((item) => item.id === id)?.slot;
+  const result = wearInKit(kit, slot, itemId, slotOf);
+  if ('allowed' in result) notice = result.why;
+  else applyKit(result);
+};
+
 const next = () => {
   if (!game) return;
   const advanced = advanceHole(game);
@@ -117,7 +148,7 @@ const total = $derived(current ? totalScore(current.scorecard) : undefined);
 
 {#if current && !finished}
   {#key current.course}
-    {#key current.holeIndex}
+    {#key `${current.holeIndex}:${gearVersion}`}
       <HoleScreen
         courseName={current.course.name}
         holeNumber={current.holeIndex + 1}
@@ -166,6 +197,9 @@ const total = $derived(current ? totalScore(current.scorecard) : undefined);
         Scorecard {formatScore(total?.relative ?? 0)}
       </button>
       {#if showCard}<Scorecard results={current.scorecard} />{/if}
+    {/if}
+    {#if kit}
+      <KitPanel {kit} canEdit={current ? holeIsOver(current) : false} onToggle={() => kit && applyKit(toggleKit(kit))} onWear={wear} />
     {/if}
     {#if notice}<p class="hint">{notice}</p>{/if}
     {#if loading && !current}

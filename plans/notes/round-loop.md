@@ -80,3 +80,6 @@ Stroke cap: a hole ends at par + 6 *(suggestion)* so an unlucky beginner cannot 
 - `RoundState` was **not** renamed to `HoleState` (it touches sim). Pure rename left for after the merge.
 - A save keeps `GameProgress` (course id, hole id, lie, rng), not the whole `GameState`, so saves do not hold hole grids.
 - Stroke cap par + 6 *(suggestion)* is built as `STROKE_CAP_OVER_PAR` in `game.ts`, shown as a "pick up" line. Still needs the user's answer.
+
+## User decisions (2026-11-30)
+- Stroke cap is par + 5 (`STROKE_CAP_OVER_PAR` in `packages/career/src/game.ts`).

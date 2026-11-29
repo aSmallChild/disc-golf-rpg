@@ -41,3 +41,6 @@ Metric definitions from `player-stats-v1`.
 - Built: circle 1 putts (the sim's putt range is 10 m), fairway hits (a tee shot landing on `fairway` surface, the recommended default), score counts, best round.
 - **Not built, no fake data:** circle 2 putts (the sim has no circle 2 putt, only throws; needs a decision), luck-versus-skill decided shots (needs the "what counts" answer from `player-stats-v1`), per-skill use counts, disc accounting, earnings.
 - Rounds are kept whole (small); only putt and fairway events condense.
+
+## User decisions (2026-11-30)
+- A fairway hit counts only a tee shot that lands on the designated fairway surface, as built.

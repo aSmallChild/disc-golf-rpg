@@ -10,8 +10,8 @@ export type NamedLoadout = {
   readonly loadout: Loadout;
 };
 
-/** *(suggestion)* Number of stored loadouts per character. Open question in the b3 note. */
-export const MAX_LOADOUTS = 3;
+/** User decision (2026-11-30): five stored loadouts per character. */
+export const MAX_LOADOUTS = 5;
 
 export const saveLoadout = (
   loadouts: readonly NamedLoadout[],

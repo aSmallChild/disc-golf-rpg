@@ -12,6 +12,7 @@ import {
   strokeCap,
   toProgress,
   totalScore,
+  withPlayer,
 } from './game.ts';
 
 const shootAtBasket = (game: GameState): GameState => {
@@ -62,6 +63,14 @@ describe('game', () => {
     expect(total.strokes).toBe(done.scorecard.reduce((sum, row) => sum + row.strokes, 0));
     expect(total.par).toBe(6);
     expect(total.relative).toBe(total.strokes - 6);
+  });
+
+  it('swaps the player without touching the rest of the round', () => {
+    const game = startGame(flatCourse(2), beginner, 1);
+    const swapped = withPlayer(game, { ...beginner, luck: -1 });
+    expect(swapped.round.player.luck).toBe(-1);
+    expect(swapped.round.rng).toEqual(game.round.rng);
+    expect(game.round.player.luck).toBe(beginner.luck);
   });
 
   it('does not advance before the hole is over', () => {

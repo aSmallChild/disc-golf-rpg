@@ -8,9 +8,12 @@ const {
   onBack,
   onPlay,
   lastCourseId,
+  loadouts,
 }: {
   onBack: () => void;
-  onPlay: (courseId: string) => void;
+  onPlay: (courseId: string, secondLoadoutId: string | undefined) => void;
+  /** Stored loadouts the character can bring as a second, toggleable one. */
+  loadouts: readonly { readonly id: string; readonly name: string }[];
   lastCourseId: string | undefined;
 } = $props();
 
@@ -19,6 +22,7 @@ type Entry =
   | { readonly id: string; readonly errors: readonly string[] }
   | { readonly id: string };
 
+let second = $state('');
 let entries = $state.raw<readonly Entry[]>(availableCourses.map((id) => ({ id })));
 
 const lengthOf = (course: Course): number =>
@@ -46,6 +50,16 @@ onMount(() => {
 </script>
 
 <ScreenFrame title="Choose a course" {onBack}>
+  {#if loadouts.length > 0}
+    <label class="second">
+      Second loadout to bring
+      <select bind:value={second}>
+        <option value="">None</option>
+        {#each loadouts as loadout (loadout.id)}<option value={loadout.id}>{loadout.name}</option>{/each}
+      </select>
+    </label>
+    <p class="muted">Switch between your worn gear and this loadout during the round. Between holes you can change gear, from what you brought.</p>
+  {/if}
   {#if availableCourses.length === 0}
     <p class="bad">No courses found in courses/.</p>
   {/if}
@@ -61,7 +75,7 @@ onMount(() => {
               {lengthOf(entry.course)} m
             </p>
           </div>
-          <button type="button" class="btn" onclick={() => onPlay(entry.id)}>Play</button>
+          <button type="button" class="btn" onclick={() => onPlay(entry.id, second || undefined)}>Play</button>
         {:else if 'errors' in entry}
           <div>
             <strong>{entry.id}</strong>
@@ -93,5 +107,19 @@ onMount(() => {
 
   p {
     margin: 0.2rem 0 0;
+  }
+
+  .second {
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  select {
+    font: inherit;
+    margin-left: 0.5rem;
+    color: var(--ui-text);
+    background: var(--ui-bg);
+    border: 1px solid var(--ui-border);
+    padding: 0.2rem 0.4rem;
   }
 </style>

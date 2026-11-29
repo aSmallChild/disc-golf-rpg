@@ -15,8 +15,8 @@ import {
   type ThrowEvent,
 } from '@dgrpg/sim';
 
-/** *(suggestion)* A hole ends after par + this many strokes, so a hopeless beginner cannot loop forever. */
-export const STROKE_CAP_OVER_PAR = 6;
+/** User decision (2026-11-30): a hole ends after par + this many strokes, so a hopeless beginner cannot loop forever. */
+export const STROKE_CAP_OVER_PAR = 5;
 
 export type HoleResult = {
   readonly holeId: string;
@@ -62,6 +62,10 @@ export const applyInGame = (
 /** For a UI that runs the shot itself and reports the new round (the renderer needs the events). */
 export const withRound = (game: GameState, round: RoundState): GameState =>
   game.status === 'finished' ? game : { ...game, round };
+
+/** Swaps the player's gear-derived stats, e.g. after a loadout toggle. Odds change from the next shot. */
+export const withPlayer = (game: GameState, player: Player): GameState =>
+  game.status === 'finished' ? game : { ...game, round: { ...game.round, player } };
 
 /** Records the hole and moves on. The RNG carries over so one seed decides the whole game. */
 export const advanceHole = (game: GameState): GameState => {

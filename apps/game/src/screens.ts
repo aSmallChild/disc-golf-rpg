@@ -13,6 +13,8 @@ export type Screen =
       readonly courseId: string;
       /** Pick up the character's saved round instead of starting a new one. */
       readonly resume: boolean;
+      /** A stored loadout to bring as the second, toggleable one. */
+      readonly secondLoadoutId: string | undefined;
     }
   | { readonly kind: 'event-round'; readonly characterId: string; readonly courseId: string }
   | { readonly kind: 'skills'; readonly characterId: string }

@@ -50,7 +50,7 @@ const lastRound = $derived(entry?.stats.rounds.at(-1));
 
     <nav aria-label="Character">
       {#if entry.game}
-        <button type="button" class="btn" onclick={() => goTo({ kind: 'play', characterId, courseId: entry.game?.courseId ?? '', resume: true })}>
+        <button type="button" class="btn" onclick={() => goTo({ kind: 'play', characterId, courseId: entry.game?.courseId ?? '', resume: true, secondLoadoutId: undefined })}>
           Resume round
         </button>
       {/if}
