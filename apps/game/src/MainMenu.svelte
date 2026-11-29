@@ -9,14 +9,30 @@ type Entry = {
 };
 
 const { entries }: { entries: readonly Entry[] } = $props();
+
+let navEl: HTMLElement | undefined = $state();
+
+/** Arrow keys move focus between the enabled entries. Enter and Space use the native button. */
+const onKey = (event: KeyboardEvent) => {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  const buttons = [...(navEl?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
+  if (buttons.length === 0) return;
+  event.preventDefault();
+  const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+  const step = event.key === 'ArrowDown' ? 1 : -1;
+  buttons[(at + step + buttons.length) % buttons.length]?.focus();
+};
 </script>
 
-<ScreenFrame title="Disc Golf RPG">
-  <nav aria-label="Main menu">
-    {#each entries as entry (entry.label)}
-      <button type="button" disabled={entry.disabled} onclick={entry.run}>
-        <span>{entry.label}</span>
+<svelte:window onkeydown={onKey} />
+
+<ScreenFrame title="Disc Golf RPG" subtitle="Plan the shot. Roll the dice. Blame the tree.">
+  <nav aria-label="Main menu" bind:this={navEl}>
+    {#each entries as entry, index (entry.label)}
+      <button type="button" disabled={entry.disabled} onclick={entry.run} style:--delay="{index * 45}ms">
+        <span class="label">{entry.label}</span>
         {#if entry.hint}<small>{entry.hint}</small>{/if}
+        <span class="arrow" aria-hidden="true">›</span>
       </button>
     {/each}
   </nav>
@@ -26,37 +42,81 @@ const { entries }: { entries: readonly Entry[] } = $props();
   nav {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    max-width: 22rem;
+    gap: 0.6rem;
+    max-width: 28rem;
   }
 
   button {
     font: inherit;
     text-align: left;
     color: var(--ui-text);
-    background: var(--ui-bg);
+    background: var(--surface);
     border: 1px solid var(--ui-border);
-    padding: 0.7rem 1rem;
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 0.8rem 1rem;
     cursor: pointer;
     display: flex;
-    justify-content: space-between;
+    align-items: baseline;
     gap: 1rem;
+    animation: slide-in 0.28s ease-out both;
+    animation-delay: var(--delay);
+    transition:
+      background 0.12s,
+      transform 0.12s;
+  }
+
+  .label {
+    font-family: var(--ui-font-display);
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  small {
+    flex: 1;
+    color: var(--ui-muted);
+    text-align: right;
+  }
+
+  .arrow {
+    color: var(--accent);
+    font-size: 1.3rem;
+    line-height: 1;
+    opacity: 0;
+    transition:
+      opacity 0.12s,
+      transform 0.12s;
   }
 
   button:hover:not(:disabled),
   button:focus-visible {
-    background: var(--ui-active);
-    border-color: var(--ui-text);
-    outline: none;
+    background: var(--surface-hover);
+    transform: translateX(4px);
+  }
+
+  button:hover:not(:disabled) .arrow,
+  button:focus-visible .arrow {
+    opacity: 1;
+    transform: translateX(2px);
   }
 
   button:disabled {
     color: var(--ui-muted);
+    border-left-color: var(--ui-border);
     cursor: default;
-    opacity: 0.6;
+    opacity: 0.55;
+    box-shadow: none;
   }
 
-  small {
-    color: var(--ui-muted);
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 </style>
