@@ -1,0 +1,44 @@
+---
+status: ready
+size: L
+path: critical
+ideas: [item-design-principle.md, skill-scoring.md]
+depends-on: [b2-character-and-course-select, a2-skill-tree-v1, a3-inventory-and-gear]
+---
+# B3: Skills screen, inventory with loadouts
+
+## Goal
+The player buys skills in a tree view and manages gear in an inventory with loadout slots. Both show the exact effects so the choices are decisions, not guesses.
+
+## Source ideas
+- `ideas/skill-tree.md` (draft): chance skills and unlock skills.
+- `ideas/item-design-principle.md` (accepted): trade-offs visible, items have several hooks.
+- `ideas/skill-feedback.md` (accepted): explain effects with reasons.
+
+## Current code
+A's contract only: `skillTree`, `buySkill`, `canBuySkill`, `catalogue`, `equip`, `unequip`, `itemEffects` (see `character-contract.md`). They do not exist in the base. Use fixtures.
+
+## Design
+- `fixtures/skill-tree.ts` and `fixtures/catalogue.ts` with the contract signatures and 6 to 8 nodes and 5 items. When A is merged, replace the fixtures with `@dgrpg/sim` imports (a one-line change per screen via an adapter module `apps/game/src/sim-adapter.ts`).
+- `SkillsScreen.svelte`: tree layout (columns by depth), node states `owned | buyable | locked`, tooltip with description, cost and why locked. Points counter.
+- `InventoryScreen.svelte`: item list, slot grid, equip and unequip, a comparison panel showing effect lines for what the swap changes. Loadouts: name and store up to 3 loadouts per character *(suggestion)* and switch between them. Loadout storage is a UI-level addition (`loadouts: readonly NamedLoadout[]` on a B-owned save slice), so `Character` in sim is not changed.
+- Both write back through the character save layer.
+
+## Steps
+1. `sim-adapter.ts` and fixtures.
+2. `SkillsScreen` with purchase flow.
+3. `InventoryScreen` with equip and slots.
+4. Loadouts (create, rename, apply).
+5. Wire to real A exports if the branch has them.
+
+## Tests
+Adapter contract test (fixture has the same shape as the real export type-wise), loadout pure functions, svelte-check.
+
+## Out of scope
+Disc bag management, item acquisition (shop is B4).
+
+## Open questions for the user
+Number of loadouts. Whether loadouts can change mid-round (suggest no).
+
+## Done when
+- [ ] Buying a skill and equipping an item persists and shows in the character summary.
