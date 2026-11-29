@@ -1,6 +1,7 @@
 ---
 tags: [design-principle]
 status: accepted
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
 related: [nerve-meter.md, luck.md, tilt-anger.md, gear-sunglasses.md, gear-hat.md, gear-chalk-bag.md, gear-disc-retriever.md]
 ---
 # Every Item Matters

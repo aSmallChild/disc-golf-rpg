@@ -34,5 +34,67 @@
       ]
     }
   },
-  "resources": ["file://README.md", "file://.kiro/steering/**/*.md"]
+  "resources": ["file://README.md", "file://.kiro/steering/**/*.md"],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "find *-delete *",
+          "find *-delete",
+          "find *-exec *",
+          "find *-exec",
+          "find *-execdir *",
+          "find *-execdir",
+          "find *-ok *",
+          "find *-ok",
+          "git branch *-D *",
+          "git branch *-D",
+          "git branch *-d *",
+          "git branch *-d",
+          "git branch *--delete *",
+          "git branch *--delete",
+          "git branch *-f *",
+          "git branch *-f",
+          "git branch *--force *",
+          "git branch *--force"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": ["./**"],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "effect": "allow"
+      },
+      {
+        "capability": "subagent",
+        "effect": "allow"
+      },
+      {
+        "capability": "web_fetch",
+        "effect": "allow"
+      },
+      {
+        "capability": "web_search",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:9e19bb7bc2df004d9d55cd91d354772e9f6e57f18a2f68c5b2fa91bdd05f6d16",
+    "source": "sha256:31aa6dd6fe37001ff65cc59d5dd5b03d34eda23dedeb1c58eaf4f9c99044a47a"
+  }
 }

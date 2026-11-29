@@ -2,10 +2,13 @@
  * Course format: the shared contract for hand-built courses, the editor,
  * and any future generator. Plain, serialisable, readonly data only.
  *
- * Placeholder shape. It will be settled during the simulation prototype.
+ * Version 2 (CG-F1) is the first settled shape. Files on disk are described in
+ * `validate.ts` (JSON plus PNG layers). Any breaking change bumps the version and
+ * adds a step to `migrate.ts`.
  */
 
-export const COURSE_FORMAT_VERSION = 1;
+/** Bumped once for CG-F1: more surfaces, out-of-bounds polygons, buildings, bushes. */
+export const COURSE_FORMAT_VERSION = 2;
 
 /** Metres. x/z are ground plane, y is up (matches Three.js). */
 export type Vec2 = readonly [x: number, z: number];
@@ -21,7 +24,49 @@ export type Surface =
   | 'ice'
   | 'mud'
   | 'sand'
-  | 'path';
+  | 'path'
+  | 'asphalt'
+  | 'gravel'
+  | 'dirt'
+  | 'leaf-litter';
+
+export const surfaces: readonly Surface[] = [
+  'fairway',
+  'rough',
+  'tall-grass',
+  'dry-grass',
+  'rocky',
+  'water',
+  'ice',
+  'mud',
+  'sand',
+  'path',
+  'asphalt',
+  'gravel',
+  'dirt',
+  'leaf-litter',
+];
+
+/**
+ * How hard a surface is on a disc that lands or skids on it (0 = none).
+ * Provisional numbers: the sim ignores them until `ground-surfaces.md` is reviewed.
+ */
+export const surfaceDiscWear: Readonly<Record<Surface, number>> = {
+  fairway: 0,
+  rough: 0,
+  'tall-grass': 0,
+  'dry-grass': 0,
+  rocky: 0,
+  water: 0,
+  ice: 0,
+  mud: 0,
+  sand: 0,
+  path: 0,
+  asphalt: 3,
+  gravel: 2,
+  dirt: 1,
+  'leaf-litter': 0,
+};
 
 /** Row-major grid of samples. Index = row * columns + column. */
 export type Grid<T> = {
@@ -57,6 +102,33 @@ export type Region = {
   readonly polygon: readonly Vec2[];
 };
 
+/** Ground that is out of bounds. Drawn explicitly per hole (not guessed from the surface). */
+export type OutOfBounds = {
+  readonly id: string;
+  readonly polygon: readonly Vec2[];
+};
+
+/** A solid obstacle with a footprint: a shed, a toilet block, a wall of a car park. */
+export type Building = {
+  readonly id: string;
+  readonly polygon: readonly Vec2[];
+  /** Metres above the ground. */
+  readonly height: number;
+};
+
+/**
+ * A bush catches, deflects, or lets a disc thread through. It has no trunk or canopy:
+ * one rounded volume from the ground up to `height`.
+ */
+export type Bush = {
+  readonly id: string;
+  readonly position: Vec2;
+  readonly radius: number;
+  readonly height: number;
+  /** 0 = sparse, 1 = solid. */
+  readonly density: number;
+};
+
 export type Hole = {
   readonly id: string;
   readonly par: number;
@@ -67,6 +139,10 @@ export type Hole = {
   readonly trees: readonly Tree[];
   /** Checked in order: the first region containing a point wins. */
   readonly regions: readonly Region[];
+  /** The sim ignores the three lists below until the course-generation stages that use them. */
+  readonly outOfBounds: readonly OutOfBounds[];
+  readonly buildings: readonly Building[];
+  readonly bushes: readonly Bush[];
 };
 
 export type Course = {
@@ -181,3 +257,9 @@ export const clampToHole = (hole: Hole, [x, z]: Vec2, margin = 1): Vec2 => {
   const [width, depth] = holeSize(hole);
   return [clamp(x, margin, width - margin), clamp(z, margin, depth - margin)];
 };
+
+// Files on disk: validation, layer conversion, migration. They import types from this module only at call time.
+export * from './layers.ts';
+export * from './migrate.ts';
+export * from './result.ts';
+export * from './validate.ts';

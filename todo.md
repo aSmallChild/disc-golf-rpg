@@ -57,8 +57,7 @@ Marking a lie can only be done if you have a mini disc (gear). When marking a li
 
 Blowing on fingertips:
 (suggest a better name, not 100% serious) 
-Sometimes players elect to blow on their fingers. This I think moistens their fingers making them sticky improving grip. 
-This doesn't have a large impact and it will mainly feature just because it is something quite common to see.
+Sometimes players elect to blow on their fingers. This helps dry fingers to make the disc less slippery reducing the chance of an early release.
 This can be unlocked as a skill. If a player has low intelligence, dexterity, or is hot and sweaty this skill can backfire, increasing the chance for an early release.
 To succeed with this skill requires dexterity and intelligence. Dexterity is the primary attribute that improves this ability. Intelligence can also ensure the correct application of breath.
 Blowing on fingers costs half an action point and the effects wear off if the throw is not the very next thing that happens, except in the case the ability/skill is maxed out.
@@ -114,6 +113,22 @@ Disc brand names should be a pun or one letter change from real world brands. E.
 Higher amounts of Faith means the names of discs affect you more.
 Discs named negatively after vices or evil things might make you angry or less composed e.g. Destroyer, wraith, envy
 Discs with positive names (hope, honor and especially faith) are humbling and improve composure + a bonus to faith effects.
+
+## Intelligence and disc names
 Discs with sciency names are good for technical planned or aimed shots.
 Discs with neutral names (DD3) are good for standard shots.
 
+## more brain dump
+Low faith causes putts to fall short or hit the basket low. Also impairs angle control, your hyzers may be flat or even anhyzer etc... you just don't believe that what you are trying to do is possible and this prevents you from even thinking about how to do things properly.Faith will increase slowly as the player witnesses their own success, but also decreases temporarily with failure 
+
+Humility as a perk or unlock? Humility from low quality gear can reduce opponents composure if they have better gear and don't perform as well as you. "Underdog"
+Focus: attribute or meter? Getting distracted reduces your chance of success.
+Disc reuse. You become more familiar with a disc you use a lot, improving your success when using that disc. Maybe even unlocking a particular kind of shot that would normally require a skill to unlock, but just for that disc.
+Sportsmanship, you are supportive of your opponents. They have a positive view of you, improves your composure. Think of another way for this to tie in.
+
+Factor this into course-generation:
+Tee pads allow run-ups and standstill throws. But being on steep slopes or having obstacles behind your lie can disable run-ups. Run ups require a minimum amount of flat(ish) ground. Otherwise a step into a shot if there isn't enough for a runup. Otherwise a standstill.
+Link to skills as well for a run up shot, step shot, vs stand still shot.
+Runups significantly decrease accuracy with low skill, and only have a chance of getting more distance.
+
+Disc flight and physice and shotshapes - turn overs - need to have hyzer flips among other shapes

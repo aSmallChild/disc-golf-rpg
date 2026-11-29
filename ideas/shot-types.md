@@ -1,7 +1,8 @@
 ---
 tags: []
 status: draft
-related: [aimed-shots.md, terrain-height.md, ground-surfaces.md]
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
+related: [aimed-shots.md, terrain-height.md, ground-surfaces.md, stances.md, disc-schema.md]
 ---
 # Shot Types
 

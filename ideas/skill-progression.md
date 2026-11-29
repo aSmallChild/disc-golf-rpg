@@ -1,6 +1,7 @@
 ---
 tags: []
 status: draft
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
 related: [skill-tree.md, skill-scoring.md, character-stats.md, aimed-shots.md, shot-types.md, luck.md, nerve-meter.md, tilt-anger.md, shot-clock.md, gear-chalk-bag.md, gear-disc-retriever.md, progression-lenses.md]
 ---
 # Skill Progression: First-Cut Proposal

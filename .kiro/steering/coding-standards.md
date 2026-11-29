@@ -11,6 +11,7 @@ packages/sim/           pure simulation: rolls, RNG, actions -> events
 packages/course-format/ course types, version, helpers (shared contract)
 packages/renderer/      Three.js scene, terrain, camera, choreography
 packages/bots/          bot players (sim only)
+packages/course-gen/    seeded course generator (course-format, sim); only apps/* import it
 courses/                hand-built course data
 ```
 Dependency direction: `game -> renderer, sim, course-format`; `renderer -> sim, course-format` (it replays the sim's flight curve and plays its events); `sim -> course-format`; `bots -> sim`. Never import upwards (e.g. `sim` must never import `renderer` or Svelte).

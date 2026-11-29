@@ -1,7 +1,8 @@
 ---
 tags: []
 status: draft
-related: [multiplayer.md, disc-loss-and-economy.md]
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
+related: [multiplayer.md, disc-loss-and-economy.md, nerve-meter.md, course-generation.md, sportsmanship.md]
 ---
 # Tournaments
 

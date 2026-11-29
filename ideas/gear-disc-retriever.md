@@ -1,7 +1,8 @@
 ---
 tags: []
 status: draft
-related: [disc-loss-and-economy.md, ground-surfaces.md]
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
+related: [disc-loss-and-economy.md, ground-surfaces.md, shot-clock.md, skill-scoring.md, luck.md]
 ---
 # Gear: Telescopic Disc Retrieval Stick
 

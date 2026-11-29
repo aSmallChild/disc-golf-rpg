@@ -1,4 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Only test-support/ and *.test.ts use Node (PNG codec, reading courses/). The runtime modules do not.
+    "types": ["node"]
+  },
   "include": ["src"]
 }

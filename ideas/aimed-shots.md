@@ -1,6 +1,7 @@
 ---
 tags: [core-loop]
 status: accepted
+review: ai          # ai | wip | done (set by the user: how far you have reviewed it)
 related: [shot-types.md, skill-feedback.md, luck.md, shot-clock.md, skill-tree.md]
 ---
 # Aimed Shots: Standard Shot and Planned Shot
