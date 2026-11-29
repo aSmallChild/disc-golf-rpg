@@ -1,5 +1,5 @@
 ---
-status: ready
+status: review
 size: L
 path: critical
 ideas: [item-design-principle.md]
@@ -46,9 +46,19 @@ Equipping changes the previewed chance by the expected amount and names the item
 ## Out of scope
 Discs and the disc schema, durability, caddies, shop UI, item acquisition rules.
 
+## Built (2026-12-01)
+- `gear.ts`: `catalogue` (chalk bag, cap, sunglasses, rain jacket, grippy shoes; one per slot), `itemById`, `equip`, `unequip`, `equippedItems`, `gearModifiers`, `itemEffects`. Hooks carry `when` (`ConditionTest` from `conditions.ts`), optional `skill`, `perStroke` and `backfire`.
+- Gear becomes `Player.rules` in `playerFromCharacter`, so reasons read e.g. "Chalk bag (dry grip)". Gear only counts when owned and equipped.
+- Backfire: sunglasses' putt hook (-2 at putting +2 or worse, +3 better), grippy shoes' scatter (+5% at driving +2, -10% and -3% per stroke better).
+- Distance hooks change the range, so the distance line in the breakdown changes too.
+- Not built: item swap is untested because the catalogue has one item per slot, a heavier-bag carry limit, surface hooks (ice, rough ground), composure and action-time hooks (nerves and AP do not exist).
+
+## Carry weight (user direction 2026-12-01)
+Yes to a carry limit, based on Strength: capacity = 2 kg + 1.5 kg per Strength point (*(suggestion)*, 5 kg at the starting 2). Items have a `weight`; `addToInventory` refuses what does not fit; `carriedWeight`, `itemWeight` and `carryCapacity` are exported. Equipped and unequipped items both count. Discs will need weights when the disc schema lands.
+
 ## Open questions for the user
-The five starter items and their numbers are *(suggestion)*. Is a carry or weight limit wanted?
+The five starter items and their numbers are *(suggestion)*. Is a carry or weight limit wanted? Should shoes and cap hooks that need surfaces, nerves or AP wait for those systems?
 
 ## Done when
-- [ ] Equipping gear visibly changes `previewReasons`.
-- [ ] Checks green.
+- [x] Equipping gear visibly changes `previewReasons`.
+- [x] Checks green.

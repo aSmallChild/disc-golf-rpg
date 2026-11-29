@@ -18,10 +18,24 @@ import {
   lineReasons,
   throwTypeLabels,
 } from './lines.ts';
+import {
+  characterSource,
+  collectModifiers,
+  contextFor,
+  type Modifier,
+  type ModifierSource,
+  modifier,
+  type RollContext,
+  type RollEnv,
+  scaledBy,
+  toReasons,
+  totalOf,
+} from './modifiers.ts';
 import type { Player, ShotHeight, ThrowLine, ThrowType } from './player.ts';
 import { nextGaussian, nextRange, nextSign, type Rng, rollD100 } from './rng.ts';
 import { golfScoreLabel } from './scoring.ts';
 import { clearOfTrunks, findContact, flyThroughTrees } from './trees.ts';
+import { weatherSource } from './weather.ts';
 
 const SKILL_STEP = 8;
 
@@ -60,40 +74,95 @@ const releaseLabels: Record<Release, string> = {
 
 const isLow = (style: ThrowStyle): boolean => style.kind === 'planned' && style.height === 'low';
 
-/** Longest throw for this style, in metres. */
-export const rangeFor = (player: Player, style: ThrowStyle = standard): number =>
-  isLow(style) ? Math.round(player.maxRange * LOW_CEILING_RANGE) : player.maxRange;
+const releaseContext = (player: Player, lie: Vec2, target: Vec2, env: RollEnv): RollContext => ({
+  roll: 'release',
+  player,
+  env,
+  lie,
+  direction: normalize2(sub2(target, lie)),
+});
 
-/** The modifiers for a throw. Pure, so the UI preview and the throw always agree. */
+/** Longest throw for this style, in metres. Distance modifiers (Arm, gear) move it. */
+export const rangeFor = (
+  player: Player,
+  style: ThrowStyle = standard,
+  env: RollEnv = {},
+  /** With a lie and target, wind along the throw changes the range too. */
+  aim?: { readonly lie: Vec2; readonly target: Vec2 },
+): number => {
+  const base = isLow(style) ? Math.round(player.maxRange * LOW_CEILING_RANGE) : player.maxRange;
+  const distance = totalOf(
+    collectModifiers(
+      aim ? releaseContext(player, aim.lie, aim.target, env) : contextFor('release', player, env),
+      [characterSource, weatherSource],
+    ),
+    'distance',
+  );
+  return distance === 0 ? base : Math.round(scaledBy(base, distance));
+};
+
+/** The throw's own rule: what a Standard or Planned Shot starts from. */
+const throwBase =
+  (lie: Vec2, target: Vec2, style: ThrowStyle, env: RollEnv): ModifierSource =>
+  (ctx) => {
+    const { player } = ctx;
+    const release = (source: string, label: string, value: number) =>
+      modifier('release', 'chance', source, label, value);
+    const range = rangeFor(player, style, env, { lie, target });
+    const requested = distance2(lie, target);
+    const distance = Math.min(requested, range);
+    return [
+      style.kind === 'planned'
+        ? release('shot:planned', 'Big Brained Shot (planned the line)', 80)
+        : release('shot:standard', 'Standard Shot', 70),
+      release(
+        'skill:driving',
+        `Driving skill (${golfScoreLabel(player.skills.driving)})`,
+        -player.skills.driving * SKILL_STEP,
+      ),
+      release(
+        'distance',
+        `Distance ${Math.round(distance)} m of ${range} m range`,
+        -Math.round((distance / range) * 20),
+      ),
+      ...(requested > range ? [release('distance', 'Aimed beyond your range', -10)] : []),
+      ...(style.kind === 'planned'
+        ? lineReasons[style.line].map((reason) => release(`line:${style.line}`, reason.source, reason.value))
+        : []),
+      ...(isLow(style) ? [release('shot:low', 'Low ceiling (hard to keep down)', -5)] : []),
+    ];
+  };
+
+/** Every modifier on the release roll, in order. Pure, so the UI preview and the throw always agree. */
+export const throwModifiers = (
+  player: Player,
+  lie: Vec2,
+  target: Vec2,
+  style: ThrowStyle = standard,
+  env: RollEnv = {},
+): readonly Modifier[] =>
+  collectModifiers(releaseContext(player, lie, target, env), [
+    throwBase(lie, target, style, env),
+    characterSource,
+    weatherSource,
+  ]);
+
+/** The modifiers for a throw, as the reasons shown to the player. */
 export const throwReasons = (
   player: Player,
   lie: Vec2,
   target: Vec2,
   style: ThrowStyle = standard,
-): readonly Reason[] => {
-  const range = rangeFor(player, style);
-  const requested = distance2(lie, target);
-  const distance = Math.min(requested, range);
-  return [
-    style.kind === 'planned'
-      ? { source: 'Big Brained Shot (planned the line)', value: 80 }
-      : { source: 'Standard Shot', value: 70 },
-    {
-      source: `Driving skill (${golfScoreLabel(player.skills.driving)})`,
-      value: -player.skills.driving * SKILL_STEP,
-    },
-    {
-      source: `Distance ${Math.round(distance)} m of ${range} m range`,
-      value: -Math.round((distance / range) * 20),
-    },
-    ...(requested > range ? [{ source: 'Aimed beyond your range', value: -10 }] : []),
-    ...(style.kind === 'planned' ? lineReasons[style.line] : []),
-    ...(isLow(style) ? [{ source: 'Low ceiling (hard to keep down)', value: -5 }] : []),
-  ];
-};
+  env: RollEnv = {},
+): readonly Reason[] => toReasons(throwModifiers(player, lie, target, style, env));
 
-export const throwChance = (player: Player, lie: Vec2, target: Vec2, style: ThrowStyle = standard): number =>
-  chanceFrom(throwReasons(player, lie, target, style), 5, 95);
+export const throwChance = (
+  player: Player,
+  lie: Vec2,
+  target: Vec2,
+  style: ThrowStyle = standard,
+  env: RollEnv = {},
+): number => chanceFrom(throwReasons(player, lie, target, style, env), 5, 95);
 
 /** Clean if the roll is under the chance, wobbly in the next band, otherwise a shank. */
 export const releaseFor = (roll: number, chance: number): Release =>
@@ -164,17 +233,26 @@ export const resolveThrow = (
   target: Vec2,
   rng: Rng,
   style: ThrowStyle = standard,
+  env: RollEnv = {},
 ): ThrowResolution => {
-  const reasons = throwReasons(player, lie, target, style);
+  const reasons = throwReasons(player, lie, target, style, env);
   const chance = chanceFrom(reasons, 5, 95);
   const [roll, r1] = rollD100(rng);
   const release = releaseFor(roll, chance);
 
   const direction = normalize2(sub2(target, lie));
-  const distance = Math.min(distance2(lie, target), rangeFor(player, style));
+  const distance = Math.min(distance2(lie, target), rangeFor(player, style, env, { lie, target }));
   const [rawAlong, rawAcross, r2] = scatterFor(release, r1);
   // Planning narrows the spread, but a shank still falls short.
-  const tighten = style.kind === 'planned' ? PLANNED_SCATTER : 1;
+  const tighten =
+    (style.kind === 'planned' ? PLANNED_SCATTER : 1) *
+    scaledBy(
+      1,
+      totalOf(
+        collectModifiers(releaseContext(player, lie, target, env), [characterSource, weatherSource]),
+        'scatter',
+      ),
+    );
   const along = release === 'shank' ? rawAlong : rawAlong * tighten;
   const curve = style.kind === 'planned' ? curveDirection(style.line, style.throwType) : 0;
   const overCurve = release === 'clean' ? 0 : curve * BAD_RELEASE_CURVE;
@@ -210,7 +288,7 @@ export const resolveThrow = (
       ? [{ type: 'message', text: shankMessages[Math.floor(shankPick)] ?? shankMessages[0] }]
       : [];
 
-  const air = flyThroughTrees(hole, player, flight, r5);
+  const air = flyThroughTrees(hole, player, flight, r5, undefined, env);
   const regionResult = (end: Vec2): readonly ThrowEvent[] =>
     style.kind === 'planned'
       ? [
@@ -251,7 +329,11 @@ export const resolveThrow = (
   const ahead = add2(landing, scale2(direction, 3));
   const slope = (elevationAt(hole, landing) - elevationAt(hole, ahead)) / 3;
   const [baseRoll, r6] = isLow(style) ? nextRange(air.rng, 3, 10) : nextRange(air.rng, 1, 6);
-  const rollDistance = clamp(baseRoll + slope * 25, 0, 20);
+  const rollPercent = totalOf(
+    collectModifiers(contextFor('roll', player, env), [characterSource, weatherSource]),
+    'distance',
+  );
+  const rollDistance = clamp(scaledBy(baseRoll, rollPercent) + slope * 25, 0, 20);
   const rawEnd = add2(landing, scale2(direction, rollDistance));
   const plannedEnd: Vec2 = inBounds(hole, rawEnd) ? rawEnd : landing;
   const rolling: FlightLeg = {

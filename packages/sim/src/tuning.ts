@@ -1,0 +1,67 @@
+/**
+ * Numbers for the character, skill, gear and weather rules, in one place.
+ * Everything here is a *(suggestion)* until the user reviews it (see the open questions in plans/notes a1 to a4).
+ */
+
+/** An attribute at this value does nothing. Above helps, below hurts. */
+export const ATTRIBUTE_BASELINE = 2;
+/** Metres of Standard Shot range per Arm point away from the baseline. */
+export const ARM_RANGE_PER_POINT = 6;
+/** Chance points per Touch point away from the baseline, on releases and putts. */
+export const TOUCH_CHANCE_PER_POINT = 3;
+/** Chance points a skill level is worth when a node is a plain bonus rather than a golf-score step. */
+export const SKILL_POINTS_PER_STROKE = 5;
+/** Golf-scored skills of a fresh character (`ideas/skill-scoring.md`). */
+export const STARTING_SKILL = 2;
+export const STARTING_MAX_RANGE = 110;
+
+/** Attribute engine numbers (`attributes.ts`). */
+export const attributeTuning = {
+  armRangePerPoint: ARM_RANGE_PER_POINT,
+  touchChancePerPoint: TOUCH_CHANCE_PER_POINT,
+  /** Carry limit in kg: base plus this per Strength point. */
+  carryBase: 2,
+  carryPerStrength: 1.5,
+  /** Perception at which the character notices the weather, and at which they see all of it. */
+  perceptionNoticesAt: 3,
+  perceptionSeesAllAt: 5,
+  /** Attribute checks: base chance, and points per attribute point or difficulty step. */
+  checkBase: 50,
+  checkPerPoint: 10,
+} as const;
+
+/** Weather (A4). Wind speeds are m/s; chance values are points; range, scatter and roll values are percent. */
+export const weatherTuning = {
+  /** A new gust level holds for at least this many throws. */
+  minGustThrows: 2,
+  /** Extra throws a gust can hold on top of the minimum (0 up to this, whole numbers). */
+  extraGustThrows: 3,
+  gustSequenceLength: 18,
+  gustMin: 0.6,
+  gustMax: 1.4,
+  /** The wind direction wanders this far (radians) either side of the prevailing one. */
+  directionJitter: 0.4,
+  /** Share of rainy holes that get heavy rain. */
+  heavyRainShare: 0.3,
+  /** Hilltops: wind gains this share per metre above the hole's mean height, up to the cap. */
+  hillGainPerMetre: 0.04,
+  hillGainCap: 0.5,
+  /** Shelter: trees upwind within this many metres each cut the wind, down to a floor. */
+  shelterRadius: 15,
+  shelterPerTree: 0.15,
+  shelterFloor: 0.4,
+  /** Below this component (m/s) a wind is not worth a line in the breakdown. */
+  windMention: 0.5,
+  headwindChance: 2,
+  headwindRange: 3,
+  tailwindRange: 2,
+  crosswindChance: 1.5,
+  crosswindScatter: 4,
+  rainRelease: 3,
+  rainPutt: 2,
+  rainRollOut: -20,
+  duskRelease: 3,
+  duskPutt: 2,
+  nightRelease: 8,
+  nightPutt: 5,
+} as const;

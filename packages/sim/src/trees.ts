@@ -11,6 +11,16 @@ import { DISC_RADIUS, DISC_REST_HEIGHT } from './disc.ts';
 import { chanceFrom, type Reason, type ThrowEvent } from './events.ts';
 import { type FlightLeg, flightPoint, legLength } from './flight.ts';
 import { add2, distance2, length2, normalize2, rotate2, scale2, sub2, toVec2, toVec3 } from './geometry.ts';
+import {
+  characterSource,
+  collectModifiers,
+  contextFor,
+  type Modifier,
+  type ModifierSource,
+  modifier,
+  type RollEnv,
+  toReasons,
+} from './modifiers.ts';
 import type { Player } from './player.ts';
 import { nextFloat, nextGaussian, nextSign, type Rng, rollD100 } from './rng.ts';
 import { golfScoreLabel } from './scoring.ts';
@@ -117,23 +127,42 @@ export const clearOfTrunks = (hole: Hole, point: Vec2): Vec2 =>
   }, point);
 
 /** Luck is golf-scored: +2 (bad luck) costs `2 * step` points. */
-const luckReason = (player: Player, step: number): readonly Reason[] =>
-  player.luck === 0 ? [] : [{ source: `Luck (${golfScoreLabel(player.luck)})`, value: -player.luck * step }];
+const luckModifiers = (player: Player, step: number): readonly Modifier[] =>
+  player.luck === 0
+    ? []
+    : [modifier('tree', 'chance', 'luck', `Luck (${golfScoreLabel(player.luck)})`, -player.luck * step)];
 
-export const canopyReasons = (player: Player, tree: Tree): readonly Reason[] => [
-  {
-    source: `Gaps in the leaves (${Math.round(tree.canopy.density * 100)}% dense)`,
-    value: Math.round((1 - tree.canopy.density) * 100),
-  },
-  { source: `Driving skill (${golfScoreLabel(player.skills.driving)})`, value: -player.skills.driving * 4 },
-  ...luckReason(player, 3),
-];
+const canopyBase =
+  (tree: Tree): ModifierSource =>
+  ({ player }) => [
+    modifier(
+      'tree',
+      'chance',
+      'canopy:gaps',
+      `Gaps in the leaves (${Math.round(tree.canopy.density * 100)}% dense)`,
+      Math.round((1 - tree.canopy.density) * 100),
+    ),
+    modifier(
+      'tree',
+      'chance',
+      'skill:driving',
+      `Driving skill (${golfScoreLabel(player.skills.driving)})`,
+      -player.skills.driving * 4,
+    ),
+    ...luckModifiers(player, 3),
+  ];
 
 /** A trunk always gets touched; the dice (and luck) decide how the bark sends the disc back. */
-export const trunkReasons = (player: Player): readonly Reason[] => [
-  { source: 'A kick off bark', value: 30 },
-  ...luckReason(player, 5),
+const trunkBase: ModifierSource = ({ player }) => [
+  modifier('tree', 'chance', 'trunk:bark', 'A kick off bark', 30),
+  ...luckModifiers(player, 5),
 ];
+
+export const canopyReasons = (player: Player, tree: Tree, env: RollEnv = {}): readonly Reason[] =>
+  toReasons(collectModifiers(contextFor('tree', player, env), [canopyBase(tree), characterSource]));
+
+export const trunkReasons = (player: Player, env: RollEnv = {}): readonly Reason[] =>
+  toReasons(collectModifiers(contextFor('tree', player, env), [trunkBase, characterSource]));
 
 export type TreeFlight = {
   /** The checks, messages, and moves that play the leg out, ending on the ground. */
@@ -171,6 +200,7 @@ export const flyThroughTrees = (
   leg: FlightLeg,
   rng: Rng,
   parts: readonly TreePart[] = bothParts,
+  env: RollEnv = {},
 ): TreeFlight => {
   // A disc thrown from under a tree doesn't hit that tree on the way out.
   const overhead = hole.trees.filter((tree) => treePartAt(hole, tree, leg.from)).map((tree) => tree.id);
@@ -191,7 +221,7 @@ export const flyThroughTrees = (
     }
 
     const { tree, part, point } = contact;
-    const reasons = part === 'canopy' ? canopyReasons(player, tree) : trunkReasons(player);
+    const reasons = part === 'canopy' ? canopyReasons(player, tree, env) : trunkReasons(player, env);
     const chance = chanceFrom(reasons, 5, 95);
     const [roll, r1] = rollD100(rng);
     const success = roll <= chance;

@@ -14,7 +14,6 @@ Maintained by the **implementation-planning** skill (`.kiro/skills/implementatio
 The user wants the game ready for the overarching mechanics and wants the menus to take shape. Two branches run in parallel. They share one contract: [character-contract](notes/character-contract.md) and `packages/sim/src/character.ts`. Several ideas below are still `draft`. The user directed this work, so they are planned, and every rule that is not from an accepted idea is marked *(suggestion)* in its note.
 
 **Path A, systems** (branch `path-a/systems`): a character exists, chances come from skills, gear and weather.
-
 | Order | Note | Size | Ideas |
 |---|---|---|---|
 | 1 | [a1-modifiers-and-character](notes/a1-modifiers-and-character.md) | L | skill-scoring, skill-feedback, luck |
@@ -23,7 +22,6 @@ The user wants the game ready for the overarching mechanics and wants the menus 
 | 4 | [a4-weather-v1](notes/a4-weather-v1.md) | L | weather |
 
 **Path B, menus and career** (branch `path-b/ui-career`): main menu, characters, courses, skills, inventory with loadouts, stats, shop, then career.
-
 | Order | Note | Size | Ideas |
 |---|---|---|---|
 | 1 | [b1-app-shell-and-menu](notes/b1-app-shell-and-menu.md) | M | player-stats |
@@ -130,6 +128,12 @@ Draft ideas worth planning once accepted, with the decision needed.
 Nothing here blocks starting `course-files`.
 
 ## 7. Changelog
+- 2026-12-01 (path A, user feedback): attribute `read` renamed `perception` (name ideas listed in a1). Wind, dusk and weather-dependent gear lines are hidden by perception like rain; numbers unchanged.
+- 2026-12-01 (path A, user feedback): weather always present (default fine, no wind). Attribute engine table with checks (`attributes.ts`), `strength` added. Carry weight from Strength. Rain hidden by perception with witty unsure lines. See a1, a3, a4.
+- 2026-12-01 (path A): A4 built and in Review. Optional `weather` in the course format (no version bump), `conditionsFor`, `windAt`, `weatherSource`, `describeConditions`, renderer `setWeather`. Path A finished: everything B needs is exported, see [character-contract](notes/character-contract.md). See [a4](notes/a4-weather-v1.md).
+- 2026-12-01 (path A): A3 built and in Review. `gear.ts` with 5 starter items, `equip`, `unequip`, `itemEffects`, `ConditionTest`, backfire by skill. See [a3](notes/a3-inventory-and-gear.md).
+- 2026-12-01 (path A): A2 built and in Review. `skill-tree.ts` with 14 nodes, `buySkill`, `canBuySkill`, `awardSkillPoints`, `unlocksOf`; `tester` is now a character with the unlock nodes bought. See [a2](notes/a2-skill-tree-v1.md).
+- 2026-12-01 (path A): A1 built and in Review. Modifier pipeline, `playerFromCharacter`, `Player.rules`, `RoundState.conditions?`, golden seed tests. See [a1](notes/a1-modifiers-and-character.md).
 - 2026-11-30: `course-files` built and moved to Review (steps 0 to 7). Format v2 with `migrate`, `parseCourse`, layer converters, `courses/test-meadow/` with three holes, loader, course picker, hot reload. Browser behaviour still to be checked by hand. Used the recommended defaults for the two open questions (PNG layers, 0.1 m height scale). Tests run with `node_modules/.bin/vitest` and `tsc`/`svelte-check`/`biome` directly because `pnpm` was not on the PATH.
 - 2026-11-30: User feedback. `round-log-and-tone` moved to the critical path (partly built, rewritten with real gaps). `luck-v1` rescoped to a luck seam with effects off, effects held until luck review. Set up the course-generation development flow: agent `dgrpg-coursegen`, skill `course-generation-dev`, staged note G0 to G6.
 - 2026-11-30: Decisions. T-18 log tone accepted into `skill-feedback.md`. G0 format bump moved into `course-files` step 0. `packages/course-gen` approved. `ideas/luck.md` rewritten from all notes (desirable/undesirable outcomes, where luck acts, open questions). `luck-v1` and `round-log-and-tone` updated to match.

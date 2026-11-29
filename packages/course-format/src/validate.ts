@@ -8,7 +8,8 @@
  *   holes: [{ id, par, tee: [x, z], basket: [x, z], cellSize,
  *             height:  { file, scale?, offset? },   // metres = grey * scale + offset (default 0.1, 0)
  *             surface: { file },                    // colours come from surfacePalette
- *             trees, regions, outOfBounds?, buildings?, bushes? }] }
+ *             trees, regions, outOfBounds?, buildings?, bushes?, weather? }],
+ *   weather? }                          // see WeatherSpec; a hole's fields override the course's
  * ```
  * The layer images are decoded by the loader (an edge module) and passed in by file name.
  */
@@ -25,6 +26,7 @@ import {
   surfaces,
   type Tree,
   type Vec2,
+  type WeatherSpec,
 } from './index.ts';
 import { gridFromGrey, type RawImage, type SurfacePalette, surfaceGridFromColours } from './layers.ts';
 import { migrate } from './migrate.ts';
@@ -194,6 +196,48 @@ const parseWithIds = <T extends { readonly id: string }>(
 ): Result<readonly T[]> =>
   andThen(list(raw, where, kind, each, fallback), (items) => noDuplicateIds(items, where, kind));
 
+/** Optional weather block. Missing means a calm day. Unknown keys are ignored, bad values are reported. */
+const parseWeather = (raw: unknown, where: string): Result<WeatherSpec | undefined> => {
+  if (raw === undefined) return ok(undefined);
+  if (!isRecord(raw)) return fail(`${where} weather must be an object (got ${describe(raw)})`);
+  const optional = (
+    key: string,
+    check: (value: number) => boolean,
+    rule: string,
+  ): Result<number | undefined> =>
+    raw[key] === undefined ? ok(undefined) : numberWhere(raw[key], `${where} weather.${key}`, check, rule);
+  const time = raw.timeOfDay;
+  const timeResult: Result<WeatherSpec['timeOfDay']> =
+    time === undefined || time === 'day' || time === 'dusk' || time === 'night'
+      ? ok(time)
+      : fail(`${where} weather.timeOfDay must be "day", "dusk" or "night" (got ${describe(time)})`);
+  const parsed = combine({
+    windMin: optional('windMin', (v) => v >= 0, '0 or more'),
+    windMax: optional('windMax', (v) => v >= 0, '0 or more'),
+    prevailingDir: optional('prevailingDir', () => true, 'a number (radians)'),
+    rainChance: optional('rainChance', (v) => v >= 0 && v <= 1, 'between 0 and 1'),
+    temperatureMin: optional('temperatureMin', () => true, 'a number (degrees C)'),
+    temperatureMax: optional('temperatureMax', () => true, 'a number (degrees C)'),
+    timeOfDay: timeResult,
+  });
+  return andThen(parsed, (spec) => {
+    if (spec.windMin !== undefined && spec.windMax !== undefined && spec.windMin > spec.windMax) {
+      return fail(`${where} weather.windMin must not be more than windMax`);
+    }
+    if (
+      spec.temperatureMin !== undefined &&
+      spec.temperatureMax !== undefined &&
+      spec.temperatureMin > spec.temperatureMax
+    ) {
+      return fail(`${where} weather.temperatureMin must not be more than temperatureMax`);
+    }
+    // Drop absent keys so the spec stays minimal under exactOptionalPropertyTypes.
+    return ok(
+      Object.fromEntries(Object.entries(spec).filter(([, value]) => value !== undefined)) as WeatherSpec,
+    );
+  });
+};
+
 const layerImage = (images: ReadonlyMap<string, RawImage>, file: string, where: string): Result<RawImage> => {
   const image = images.get(file);
   return image ? ok(image) : fail(`${where}: layer file "${file}" was not loaded`);
@@ -233,6 +277,7 @@ const parseHole = (
     outOfBounds: parseWithIds(field(raw, 'outOfBounds'), where, 'outOfBounds', parseOutOfBounds, []),
     buildings: parseWithIds(field(raw, 'buildings'), where, 'building', parseBuilding, []),
     bushes: parseWithIds(field(raw, 'bushes'), where, 'bush', parseBush, []),
+    weather: parseWeather(field(raw, 'weather'), where),
   });
 
   return andThen(parsed, (fields) => {
@@ -260,6 +305,7 @@ const parseHole = (
         outOfBounds: fields.outOfBounds,
         buildings: fields.buildings,
         bushes: fields.bushes,
+        ...(fields.weather ? { weather: fields.weather } : {}),
       };
       const [width, depth] = holeSize(hole);
       const inside = ([x, z]: Vec2) => x >= 0 && x <= width && z >= 0 && z <= depth;
@@ -332,11 +378,18 @@ export const parseCourse = (raw: unknown, images: ReadonlyMap<string, RawImage>)
         id: text(field(current, 'id'), 'course id'),
         name: text(field(current, 'name'), 'course name'),
         palette: parsePalette(field(current, 'surfacePalette')),
+        weather: parseWeather(field(current, 'weather'), 'course'),
       }),
-      ({ id, name, palette }) =>
+      ({ id, name, palette, weather }) =>
         mapResult(
           parseHoles(field(current, 'holes'), images, palette),
-          (holes): Course => ({ formatVersion: COURSE_FORMAT_VERSION, id, name, holes }),
+          (holes): Course => ({
+            formatVersion: COURSE_FORMAT_VERSION,
+            id,
+            name,
+            holes,
+            ...(weather ? { weather } : {}),
+          }),
         ),
     ),
   );

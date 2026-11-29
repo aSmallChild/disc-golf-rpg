@@ -1,5 +1,5 @@
 import { elevationAt, type Hole, type Vec2, type Vec3 } from '@dgrpg/course-format';
-import { DISC_REST_HEIGHT, type ThrowEvent } from '@dgrpg/sim';
+import { type Conditions, DISC_REST_HEIGHT, type ThrowEvent } from '@dgrpg/sim';
 
 import {
   Color,
@@ -30,6 +30,7 @@ import { createRegionLayer, type RegionDisplay } from './regions.ts';
 import { createTeePad } from './tee.ts';
 import { createTerrainMesh } from './terrain.ts';
 import { createTreeGroup } from './trees.ts';
+import { createWeatherLayer, type WeatherLayer } from './weather.ts';
 
 type TreeContact = Extract<ThrowEvent, { readonly type: 'contact' }>;
 
@@ -61,6 +62,11 @@ export type HoleView = {
   readonly setPuttZone: (point: Vec3 | undefined) => void;
   /** Shows, hides, and highlights the Planned Shot regions. */
   readonly showRegions: (display: RegionDisplay) => void;
+  /**
+   * Shows the weather: rain streaks, and wind lines when `perception` is 2 (see `perceptionOf` in the sim).
+   * `undefined` clears it. Visual only; the sim has already rolled the effects.
+   */
+  readonly setWeather: (conditions: Conditions | undefined, perception: number) => void;
   /** Plays a throw's moves. Resolves when the disc comes to rest. */
   readonly play: (events: readonly ThrowEvent[]) => Promise<void>;
   readonly dispose: () => void;
@@ -160,6 +166,7 @@ export const mountHoleView = (
     | undefined;
   let aim: Group | undefined;
   let zoneMarker: Mesh | undefined;
+  let weather: WeatherLayer | undefined;
 
   // Dragging the camera cancels any transition so the user stays in control.
   controls.addEventListener('start', () => {
@@ -317,6 +324,7 @@ export const mountHoleView = (
     stepKeyboardPan(seconds);
     stepPlayback(now);
     effects.step(seconds);
+    weather?.step(seconds);
     controls.update();
     keepDiscReadable(disc, camera);
     renderer.render(scene, camera);
@@ -343,6 +351,17 @@ export const mountHoleView = (
       if (target) {
         aim = createAimGroup(hole, lie, target, fade);
         scene.add(aim);
+      }
+    },
+    setWeather: (conditions, perception) => {
+      if (weather) {
+        scene.remove(weather.group);
+        disposeObject(weather.group);
+        weather = undefined;
+      }
+      if (conditions) {
+        weather = createWeatherLayer(hole, conditions, perception);
+        scene.add(weather.group);
       }
     },
     setPuttZone: (point) => {

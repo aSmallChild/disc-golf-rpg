@@ -3,10 +3,21 @@ import { DISC_REST_HEIGHT, RELEASE_HEIGHT } from './disc.ts';
 import { chanceFrom, type Reason, type ThrowEvent } from './events.ts';
 import type { FlightLeg } from './flight.ts';
 import { add2, distance2, normalize2, rightOf, scale2, sub2, toVec3 } from './geometry.ts';
+import {
+  characterSource,
+  collectModifiers,
+  contextFor,
+  type Modifier,
+  type ModifierSource,
+  modifier,
+  type RollEnv,
+  toReasons,
+} from './modifiers.ts';
 import type { Player } from './player.ts';
 import type { PuttResolution } from './putt.ts';
 import { nextGaussian, nextRange, type Rng, rollD100 } from './rng.ts';
 import { golfScoreLabel } from './scoring.ts';
+import { weatherSource } from './weather.ts';
 
 /** Where a Big Brained Putt is aimed on (or under) the basket. */
 export type BasketZone = 'centre-chains' | 'left-chains' | 'right-chains' | 'band' | 'pole' | 'layup';
@@ -55,34 +66,63 @@ const PLANNED_PUTT_BONUS = 8;
 const SKILL_STEP = 8;
 const LAYUP_SHORT = 0.9;
 
+const plannedPuttBase =
+  (lie: Vec2, basket: Vec2, zone: BasketZone): ModifierSource =>
+  (ctx) => {
+    const distance = distance2(lie, basket);
+    const spec = zones[zone];
+    const putt = (source: string, label: string, value: number) =>
+      modifier('putt', 'chance', source, label, value);
+    if (zone === 'layup') {
+      return [
+        putt('zone:layup', 'Lay up under the basket', spec.base),
+        putt('distance', `Distance ${distance.toFixed(1)} m`, -Math.round(distance)),
+      ];
+    }
+    return [
+      putt(`zone:${zone}`, spec.label, spec.base),
+      putt('putt:planned', 'Big Brained Putt (planned)', PLANNED_PUTT_BONUS),
+      putt(
+        'skill:putting',
+        `Putting skill (${golfScoreLabel(ctx.player.skills.putting)})`,
+        -ctx.player.skills.putting * SKILL_STEP,
+      ),
+      putt('distance', `Distance ${distance.toFixed(1)} m`, -Math.round(Math.max(0, distance - 2) * 7)),
+    ];
+  };
+
+/**
+ * Every modifier on a Big Brained Putt at `zone`. A lay-up is the safe shot: it
+ * ignores skill, so character modifiers don't touch it either.
+ */
+export const plannedPuttModifiers = (
+  player: Player,
+  lie: Vec2,
+  basket: Vec2,
+  zone: BasketZone,
+  env: RollEnv = {},
+): readonly Modifier[] =>
+  collectModifiers(contextFor('putt', player, env), [
+    plannedPuttBase(lie, basket, zone),
+    ...(zone === 'layup' ? [] : [characterSource, weatherSource]),
+  ]);
+
 /** The modifiers for a Big Brained Putt at `zone`. Pure, so the preview and the putt agree. */
 export const plannedPuttReasons = (
   player: Player,
   lie: Vec2,
   basket: Vec2,
   zone: BasketZone,
-): readonly Reason[] => {
-  const distance = distance2(lie, basket);
-  const spec = zones[zone];
-  if (zone === 'layup') {
-    return [
-      { source: 'Lay up under the basket', value: spec.base },
-      { source: `Distance ${distance.toFixed(1)} m`, value: -Math.round(distance) },
-    ];
-  }
-  return [
-    { source: spec.label, value: spec.base },
-    { source: 'Big Brained Putt (planned)', value: PLANNED_PUTT_BONUS },
-    {
-      source: `Putting skill (${golfScoreLabel(player.skills.putting)})`,
-      value: -player.skills.putting * SKILL_STEP,
-    },
-    { source: `Distance ${distance.toFixed(1)} m`, value: -Math.round(Math.max(0, distance - 2) * 7) },
-  ];
-};
+  env: RollEnv = {},
+): readonly Reason[] => toReasons(plannedPuttModifiers(player, lie, basket, zone, env));
 
-export const plannedPuttChance = (player: Player, lie: Vec2, basket: Vec2, zone: BasketZone): number =>
-  chanceFrom(plannedPuttReasons(player, lie, basket, zone), 3, 99);
+export const plannedPuttChance = (
+  player: Player,
+  lie: Vec2,
+  basket: Vec2,
+  zone: BasketZone,
+  env: RollEnv = {},
+): number => chanceFrom(plannedPuttReasons(player, lie, basket, zone, env), 3, 99);
 
 /**
  * The point on the basket the putt is aimed at. Shared by the putt's flight
@@ -130,10 +170,11 @@ export const resolvePlannedPutt = (
   lie: Vec2,
   zone: BasketZone,
   rng: Rng,
+  env: RollEnv = {},
 ): PuttResolution => {
   const basket = hole.basket;
   const ground = elevationAt(hole, basket);
-  const reasons = plannedPuttReasons(player, lie, basket, zone);
+  const reasons = plannedPuttReasons(player, lie, basket, zone, env);
   const chance = chanceFrom(reasons, 3, 99);
   const [roll, r1] = rollD100(rng);
   const success = roll <= chance;
