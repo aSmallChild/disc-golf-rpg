@@ -25,6 +25,7 @@ const {
   onProgress,
   onFinished,
   onShot,
+  eventMode = false,
 }: {
   initialCourseId: string | undefined;
   player: Player;
@@ -37,6 +38,8 @@ const {
   onFinished?: (game: GameState) => void;
   /** After each throw, for stats. */
   onShot?: ((before: RoundState, after: RoundState) => void) | undefined;
+  /** A career event round: no restart, and the exit goes back to the career screen. */
+  eventMode?: boolean;
 } = $props();
 
 // The picker can switch course, so the prop only seeds it.
@@ -141,8 +144,8 @@ const total = $derived(current ? totalScore(current.scorecard) : undefined);
     </p>
     <Scorecard results={current.scorecard} />
     <div class="actions">
-      <button type="button" onclick={restart}>Play again</button>
-      <button type="button" onclick={onExit}>Menu</button>
+      {#if !eventMode}<button type="button" onclick={restart}>Play again</button>{/if}
+      <button type="button" onclick={onExit}>{eventMode ? 'Back to career' : 'Menu'}</button>
     </div>
   </ScreenFrame>
 {:else}

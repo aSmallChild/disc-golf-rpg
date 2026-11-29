@@ -10,6 +10,8 @@ import {
   finishEvent,
   nextEvent,
   payoutFor,
+  recordEventRound,
+  roundsLeft,
   seasonEvents,
   startCareer,
 } from './career.ts';
@@ -17,6 +19,13 @@ import { isDenied } from './characters.ts';
 import { divisions, EVENTS_PER_SEASON } from './divisions.ts';
 
 const sam = { ...newCharacter('sam', 'Sam'), money: 200 };
+
+/** Plays every round of the entered event with the same score each. */
+const played = (career: Career, perRound: number): Career => {
+  let current = career;
+  while (roundsLeft(current) > 0) current = recordEventRound(current, perRound);
+  return current;
+};
 
 const entered = (career: Career) => {
   const result = enterEvent(career, sam);
@@ -53,8 +62,8 @@ describe('career', () => {
 
   it('puts a far better player first and a hopeless one last, ties go to bots', () => {
     const { career } = entered(startCareer('sam', 3));
-    const winner = finishEvent(career, -50, 'Sam');
-    const loser = finishEvent(career, 500, 'Sam');
+    const winner = finishEvent(played(career, -50), 'Sam');
+    const loser = finishEvent(played(career, 500), 'Sam');
     if (isDenied(winner) || isDenied(loser)) throw new Error('denied');
     expect(winner.place).toBe(1);
     expect(winner.payout).toBe(payoutFor(divisionById('local'), 1));
@@ -65,7 +74,15 @@ describe('career', () => {
   });
 
   it('cannot finish an event that was not entered', () => {
-    expect(isDenied(finishEvent(startCareer('sam', 1), 0, 'Sam'))).toBe(true);
+    expect(isDenied(finishEvent(startCareer('sam', 1), 'Sam'))).toBe(true);
+  });
+
+  it('cannot finish before every round is played, and ignores extra rounds', () => {
+    const { career } = entered(startCareer('sam', 1));
+    expect(isDenied(finishEvent(career, 'Sam'))).toBe(true);
+    const done = played(career, 0);
+    expect(recordEventRound(done, 5)).toBe(done);
+    expect(done.roundScores).toHaveLength(nextEvent(career)?.rounds ?? -1);
   });
 
   it('plays a full deterministic season, then promotes on enough points', () => {
@@ -74,7 +91,7 @@ describe('career', () => {
       for (let i = 0; i < EVENTS_PER_SEASON; i++) {
         const entry = enterEvent(career, { ...sam, money: 1000 });
         if (isDenied(entry)) throw new Error(entry.why);
-        const done = finishEvent(entry.career, -50, 'Sam');
+        const done = finishEvent(played(entry.career, -50), 'Sam');
         if (isDenied(done)) throw new Error(done.why);
         career = done.career;
       }

@@ -3,7 +3,7 @@
  * Storage (localStorage, download, upload) is in `apps/game/src/storage.ts`.
  * Lives in its own package, not `packages/sim`, because path A owns sim during the two-path work.
  */
-import type { GameProgress, NamedLoadout, StatsState } from '@dgrpg/career';
+import type { Career, GameProgress, NamedLoadout, StatsState } from '@dgrpg/career';
 import { emptyStats } from '@dgrpg/career';
 import { fail, ok, type Result } from '@dgrpg/course-format';
 import type { Character } from '@dgrpg/sim';
@@ -16,6 +16,8 @@ export type CharacterSave = {
   readonly loadouts: readonly NamedLoadout[];
   /** A round in progress. Stores the course id and lie, not the course. */
   readonly game?: GameProgress;
+  /** Career progress, once the character starts one. */
+  readonly career?: Career;
 };
 
 export type SaveFile = {

@@ -44,6 +44,8 @@ export type Career = {
   readonly eventIndex: number;
   /** Events the player has paid the fee for but not finished. */
   readonly entered: boolean;
+  /** Strokes relative to par for each round of the current event played so far. */
+  readonly roundScores: readonly number[];
   readonly seasonPoints: number;
   readonly results: readonly EventResult[];
 };
@@ -61,6 +63,7 @@ export const startCareer = (characterId: string, seed: number): Career => ({
   divisionId: divisions[0]?.id ?? 'local',
   eventIndex: 0,
   entered: false,
+  roundScores: [],
   seasonPoints: 0,
   results: [],
 });
@@ -96,6 +99,19 @@ export const enterEvent = (
     character: { ...character, money: character.money - fee },
   };
 };
+
+/** Rounds the player still has to play in the entered event. */
+export const roundsLeft = (career: Career): number => {
+  const event = nextEvent(career);
+  return event && career.entered ? Math.max(0, event.rounds - career.roundScores.length) : 0;
+};
+
+/** Records one finished round (strokes relative to par). Ignored unless an event is entered and has rounds left. */
+export const recordEventRound = (career: Career, relative: number): Career =>
+  roundsLeft(career) > 0 ? { ...career, roundScores: [...career.roundScores, relative] } : career;
+
+export const playerRelative = (career: Career): number =>
+  career.roundScores.reduce((sum, round) => sum + round, 0);
 
 export type LeaderboardRow = {
   readonly name: string;
@@ -190,7 +206,6 @@ export const pointsFor = (place: number): number => placePoints[place - 1] ?? 0;
  */
 export const finishEvent = (
   career: Career,
-  playerRelative: number,
   playerName: string,
 ):
   | {
@@ -203,11 +218,12 @@ export const finishEvent = (
   const event = nextEvent(career);
   if (!event) return { allowed: false, why: 'The season is over.' };
   if (!career.entered) return { allowed: false, why: 'Enter the event first.' };
+  if (roundsLeft(career) > 0) return { allowed: false, why: 'Play every round of the event first.' };
   const division = divisionById(career.divisionId);
   const board = leaderboard(botField(career, event), {
     name: playerName,
     isPlayer: true,
-    relative: playerRelative,
+    relative: playerRelative(career),
   });
   const place = board.findIndex((row) => row.isPlayer) + 1;
   const payout = payoutFor(division, place);
@@ -226,6 +242,7 @@ export const finishEvent = (
       ...career,
       eventIndex: career.eventIndex + 1,
       entered: false,
+      roundScores: [],
       seasonPoints: career.seasonPoints + points,
       results: [...career.results, result],
     },
@@ -257,6 +274,7 @@ export const endSeason = (career: Career): Career | Denied => {
     divisionId: divisions[nextIndex]?.id ?? career.divisionId,
     eventIndex: 0,
     entered: false,
+    roundScores: [],
     seasonPoints: 0,
   };
 };

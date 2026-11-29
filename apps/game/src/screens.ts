@@ -14,6 +14,7 @@ export type Screen =
       /** Pick up the character's saved round instead of starting a new one. */
       readonly resume: boolean;
     }
+  | { readonly kind: 'event-round'; readonly characterId: string; readonly courseId: string }
   | { readonly kind: 'skills'; readonly characterId: string }
   | { readonly kind: 'inventory'; readonly characterId: string }
   | { readonly kind: 'shop'; readonly characterId: string }

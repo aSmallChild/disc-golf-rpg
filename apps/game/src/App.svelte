@@ -1,8 +1,18 @@
 <script lang="ts">
-import { condense, recordEvents, recordRound, statEventsFrom, toProgress } from '@dgrpg/career';
+import type { GameState } from '@dgrpg/career';
+import {
+  condense,
+  recordEventRound,
+  recordEvents,
+  recordRound,
+  statEventsFrom,
+  toProgress,
+  totalScore,
+} from '@dgrpg/career';
 import { findSave, putSave, updateEntry, withLast } from '@dgrpg/save';
-import { tester } from '@dgrpg/sim';
+import { type RoundState, tester } from '@dgrpg/sim';
 import { onMount } from 'svelte';
+import CareerScreen from './CareerScreen.svelte';
 import CharacterLanding from './CharacterLanding.svelte';
 import CharacterSelect from './CharacterSelect.svelte';
 import CourseSelect from './CourseSelect.svelte';
@@ -33,6 +43,24 @@ const openLanding = (characterId: string) => {
   goTo({ kind: 'landing', characterId });
 };
 
+/** Stats from a throw. The clock is read here, at the edge: the pure functions take the time as an argument. */
+const recordShot = (characterId: string, before: RoundState, after: RoundState) => {
+  const now = Date.now();
+  const events = statEventsFrom(before, after, now);
+  updateSave((save) =>
+    updateEntry(save, characterId, (e) => ({ ...e, stats: condense(recordEvents(e.stats, events), now) })),
+  );
+};
+
+const recordFinished = (characterId: string, game: GameState) => {
+  updateSave((save) =>
+    updateEntry(save, characterId, (e) => ({
+      ...e,
+      stats: recordRound(e.stats, { courseId: game.course.id, at: Date.now(), holes: game.scorecard }),
+    })),
+  );
+};
+
 const continueLast = () => {
   if (lastEntry) openLanding(lastEntry.character.id);
 };
@@ -55,7 +83,12 @@ const continueLast = () => {
         hint: 'Tester, everything unlocked',
         run: () => goTo({ kind: 'play', characterId: undefined, courseId: '', resume: false }),
       },
-      { label: 'Career', hint: 'Not built yet', disabled: true, run: () => {} },
+      {
+        label: 'Career',
+        hint: lastEntry ? lastEntry.character.name : 'No saved character',
+        disabled: !lastEntry,
+        run: () => lastEntry && goTo({ kind: 'career', characterId: lastEntry.character.id }),
+      },
       { label: 'Settings', run: () => goTo({ kind: 'settings' }) },
     ]}
   />
@@ -82,22 +115,10 @@ const continueLast = () => {
     resume={screen.resume ? entry?.game : undefined}
     onExit={goHome}
     onShot={(before, after) => {
-      if (!characterId) return;
-      // The clock is read here, at the edge: the pure stats functions take the time as an argument.
-      const now = Date.now();
-      const events = statEventsFrom(before, after, now);
-      updateSave((save) =>
-        updateEntry(save, characterId, (e) => ({ ...e, stats: condense(recordEvents(e.stats, events), now) })),
-      );
+      if (characterId) recordShot(characterId, before, after);
     }}
     onFinished={(game) => {
-      if (!characterId) return;
-      updateSave((save) =>
-        updateEntry(save, characterId, (e) => ({
-          ...e,
-          stats: recordRound(e.stats, { courseId: game.course.id, at: Date.now(), holes: game.scorecard }),
-        })),
-      );
+      if (characterId) recordFinished(characterId, game);
     }}
     onProgress={(game) => {
       if (!characterId) return;
@@ -117,6 +138,29 @@ const continueLast = () => {
   <SkillsScreen characterId={screen.characterId} />
 {:else if screen.kind === 'inventory'}
   <InventoryScreen characterId={screen.characterId} />
+{:else if screen.kind === 'career'}
+  <CareerScreen characterId={screen.characterId} />
+{:else if screen.kind === 'event-round'}
+  {@const characterId = screen.characterId}
+  {@const entry = findSave(profile.save, characterId)}
+  {#if entry}
+    <PlayScreen
+      eventMode
+      initialCourseId={screen.courseId || undefined}
+      player={playerFromCharacter(entry.character)}
+      onExit={goBack}
+      onShot={(before, after) => recordShot(characterId, before, after)}
+      onFinished={(game) => {
+        recordFinished(characterId, game);
+        updateSave((save) =>
+          updateEntry(save, characterId, (e) => ({
+            ...e,
+            ...(e.career ? { career: recordEventRound(e.career, totalScore(game.scorecard).relative) } : {}),
+          })),
+        );
+      }}
+    />
+  {/if}
 {:else if screen.kind === 'shop'}
   <ShopScreen characterId={screen.characterId} />
 {:else if screen.kind === 'stats'}

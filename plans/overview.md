@@ -24,14 +24,14 @@ The user wants the game ready for the overarching mechanics and wants the menus 
 **Path B, menus and career** (branch `path-b/ui-career`): main menu, characters, courses, skills, inventory with loadouts, stats, shop, then career.
 | Order | Note | Size | Ideas |
 |---|---|---|---|
-| 1 | [b1-app-shell-and-menu](notes/b1-app-shell-and-menu.md) | M | player-stats |
-| 2 | [round-loop](notes/round-loop.md) (existing) | L | skill-scoring |
-| 3 | [local-saves](notes/local-saves.md) (existing) | M | player-stats |
-| 4 | [b2-character-and-course-select](notes/b2-character-and-course-select.md) | M | player-stats, course-generation |
-| 5 | [b3-skills-inventory-loadout-screens](notes/b3-skills-inventory-loadout-screens.md) | L | item-design-principle |
-| 6 | [b4-shop](notes/b4-shop.md) | M | item-design-principle |
-| 7 | [b5-stats-screen](notes/b5-stats-screen.md) (uses [player-stats-v1](notes/player-stats-v1.md)) | L | player-stats |
-| 8 | [b6-career-mode](notes/b6-career-mode.md) | L | tournaments (draft), blocked until bots are confirmed |
+| 1 | [b1-app-shell-and-menu](notes/b1-app-shell-and-menu.md) (Review) | M | player-stats |
+| 2 | [round-loop](notes/round-loop.md) (existing, Review) | L | skill-scoring |
+| 3 | [local-saves](notes/local-saves.md) (existing, Review) | M | player-stats |
+| 4 | [b2-character-and-course-select](notes/b2-character-and-course-select.md) (Review) | M | player-stats, course-generation |
+| 5 | [b3-skills-inventory-loadout-screens](notes/b3-skills-inventory-loadout-screens.md) (Review, fixtures) | L | item-design-principle |
+| 6 | [b4-shop](notes/b4-shop.md) (Review) | M | item-design-principle |
+| 7 | [b5-stats-screen](notes/b5-stats-screen.md) (Review; uses [player-stats-v1](notes/player-stats-v1.md)) | L | player-stats |
+| 8 | [b6-career-mode](notes/b6-career-mode.md) (Review, prototype) | L | tournaments (draft), blocked until bots are confirmed |
 
 Path A's `luck-v1`, `shot-clock-ap`, `nerve-meter-v1` and `tilt-v1` notes keep their order and come after A1. They are not in either agent's first run.
 
@@ -128,6 +128,7 @@ Draft ideas worth planning once accepted, with the decision needed.
 Nothing here blocks starting `course-files`.
 
 ## 7. Changelog
+- 2026-11-30: Path B run (branch `path-b/ui-career`). Built B1 to B6 plus `round-loop` and `local-saves` without touching `packages/sim`: new packages `packages/career` (game loop, characters, loadouts, shop, stats, career model) and `packages/save` (versioned save file), screens in `apps/game` (menu, characters, landing, courses, skills, inventory, shop, stats, career, settings with export and import), and `apps/game/src/sim-adapter.ts` with fixtures for path A's skills, gear, weather and `playerFromCharacter`. All moved to Review; browser behaviour still to check by hand. Deviations: `GameState` and stats live in `packages/career` instead of sim, `RoundState` not renamed to `HoleState`, no component test library added. New numbers are *(suggestion)*s in `packages/career/src/data.ts` and `divisions.ts`.
 - 2026-11-30: `course-files` built and moved to Review (steps 0 to 7). Format v2 with `migrate`, `parseCourse`, layer converters, `courses/test-meadow/` with three holes, loader, course picker, hot reload. Browser behaviour still to be checked by hand. Used the recommended defaults for the two open questions (PNG layers, 0.1 m height scale). Tests run with `node_modules/.bin/vitest` and `tsc`/`svelte-check`/`biome` directly because `pnpm` was not on the PATH.
 - 2026-11-30: User feedback. `round-log-and-tone` moved to the critical path (partly built, rewritten with real gaps). `luck-v1` rescoped to a luck seam with effects off, effects held until luck review. Set up the course-generation development flow: agent `dgrpg-coursegen`, skill `course-generation-dev`, staged note G0 to G6.
 - 2026-11-30: Decisions. T-18 log tone accepted into `skill-feedback.md`. G0 format bump moved into `course-files` step 0. `packages/course-gen` approved. `ideas/luck.md` rewritten from all notes (desirable/undesirable outcomes, where luck acts, open questions). `luck-v1` and `round-log-and-tone` updated to match.

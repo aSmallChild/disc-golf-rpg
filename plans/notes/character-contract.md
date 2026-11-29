@@ -38,8 +38,14 @@ All exported from `@dgrpg/sim`, pure, plain data:
 B starts with fixtures that match these signatures, then swaps in A's exports when they exist on the merged branch.
 
 ## Requests from B
-(none yet)
+- Skill points have no source. B starts new characters with 3 (`careerData.startingSkillPoints` in `packages/career/src/data.ts`). A could define how points are earned (round results, level) and change that number.
+- `Refusal` is used as `{ allowed: false, why: string }`, matching `packages/sim/src/planned.ts`. B's fixtures use that shape, so A's `buySkill`, `equip` should return the same.
+- `SkillNode`, `Conditions` and `Refusal` types need to be exported from `@dgrpg/sim` so `sim-adapter.ts` can re-export them.
+- B's fixture `playerFromCharacter` fills the existing placeholder `Player`. Real item effects (gain and cost per item) should come from `itemEffects(id)` lines that match what the sim applies.
 
 ## Done when
-- [ ] Both branches build alone from the base.
+- [x] Both branches build alone from the base (B checked: typecheck, tests, lint, build pass).
 - [ ] A merge of both branches typechecks after swapping fixtures for real exports.
+
+## Path B status
+B reaches A's work through `apps/game/src/sim-adapter.ts` only. To merge: replace the re-exports in that file with `@dgrpg/sim` imports and delete `apps/game/src/fixtures/`. `sim-adapter.test.ts` then checks the real exports.

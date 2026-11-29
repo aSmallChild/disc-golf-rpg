@@ -59,6 +59,7 @@ const lastRound = $derived(entry?.stats.rounds.at(-1));
       <button type="button" class="btn" onclick={() => goTo({ kind: 'inventory', characterId })}>Inventory</button>
       <button type="button" class="btn" onclick={() => goTo({ kind: 'shop', characterId })}>Shop</button>
       <button type="button" class="btn" onclick={() => goTo({ kind: 'stats', characterId })}>Stats</button>
+      <button type="button" class="btn" onclick={() => goTo({ kind: 'career', characterId })}>Career</button>
     </nav>
   </ScreenFrame>
 {:else}
