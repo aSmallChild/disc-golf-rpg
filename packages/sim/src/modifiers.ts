@@ -64,6 +64,14 @@ export const scaledBy = (base: number, percent: number): number => base * (1 + p
 export const characterSource: ModifierSource = (ctx) =>
   (ctx.player.rules ?? []).filter((rule) => rule.roll === ctx.roll);
 
+export const modifier = (
+  roll: RollKind,
+  kind: ModifierKind,
+  source: string,
+  label: string,
+  value: number,
+): Modifier => ({ roll, kind, source, label, value });
+
 /** The roll context without a direction, for rolls that have none (putts, trees). */
 export const contextFor = (roll: RollKind, player: Player, env: RollEnv = {}): RollContext => ({
   roll,
