@@ -190,6 +190,9 @@ importers:
       '@dgrpg/renderer':
         specifier: workspace:*
         version: link:../../packages/renderer
+      '@dgrpg/save':
+        specifier: workspace:*
+        version: link:../../packages/save
       '@dgrpg/sim':
         specifier: workspace:*
         version: link:../../packages/sim
@@ -239,6 +242,18 @@ importers:
       '@types/three':
         specifier: 0.186.0
         version: 0.186.0
+
+  packages/save:
+    dependencies:
+      '@dgrpg/career':
+        specifier: workspace:*
+        version: link:../career
+      '@dgrpg/course-format':
+        specifier: workspace:*
+        version: link:../course-format
+      '@dgrpg/sim':
+        specifier: workspace:*
+        version: link:../sim
 
   packages/sim:
     dependencies:

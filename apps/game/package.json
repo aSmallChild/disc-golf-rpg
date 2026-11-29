@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@dgrpg/career": "workspace:*",
+    "@dgrpg/save": "workspace:*",
     "@dgrpg/course-format": "workspace:*",
     "@dgrpg/renderer": "workspace:*",
     "@dgrpg/sim": "workspace:*",
