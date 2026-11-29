@@ -46,14 +46,5 @@ export type Player = {
 /** Clearly bad, but not hopeless (`ideas/skill-scoring.md`). Nothing planned is unlocked yet. */
 export const beginner: Player = playerFromCharacter(beginnerCharacter);
 
-/**
- * A beginner with every Planned Shot and line unlocked, for play-testing until
- * the skill tree exists. Skills stay at beginner level so the odds stay honest.
- */
-export const tester: Player = {
-  ...playerFromCharacter(testerCharacter),
-  plannedShots: ['putt', 'upshot', 'drive'],
-  lines: ['straight', 'hyzer', 'anhyzer'],
-  throwTypes: ['backhand', 'forehand'],
-  shotHeights: ['normal', 'low'],
-};
+/** A beginner with every unlock node bought, for play-testing. Skills stay at beginner level. */
+export const tester: Player = playerFromCharacter(testerCharacter);

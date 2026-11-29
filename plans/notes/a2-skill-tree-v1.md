@@ -1,5 +1,5 @@
 ---
-status: ready
+status: review
 size: L
 path: critical
 ideas: [skill-scoring.md, aimed-shots.md]
@@ -50,9 +50,15 @@ Cycle check, purchase rules (points, requires, already bought), unlock effects r
 ## Out of scope
 Skill progress from use, respecs, the 20-plus skills of `skill-progression.md`, caddies, stances.
 
+## Built (2026-12-01)
+- `skill-tree.ts`: 14 nodes (7 unlock, 7 chance), effects `unlock`, `skill` (moves a golf-scored skill one stroke, so labels stay "Bogey" etc.) and `modifier` (plain bonus, named after the node in the reasons). `validateSkillTree` checks unique ids, known requires, cycles, kind versus effects.
+- `canBuySkill`, `buySkill` (returns `Character | Refusal`, tell them apart with `'allowed' in result`), `awardSkillPoints`, `unlocksOf`, `skillLevelsOf`, `skillModifiers`.
+- `playerFromCharacter` uses the tree. `testerCharacter` is a beginner plus every unlock node; its `Player` is identical to the old `tester` (golden tests unchanged).
+- Tests in `skill-tree.test.ts`.
+
 ## Open questions for the user
-Skill point sources. Which tree shape (tracks, milestones, perks). Cost scale.
+Skill point sources (`awardSkillPoints` is the seam, nothing calls it). Which tree shape (tracks, milestones, perks). Cost scale. *(suggestion)* All 14 nodes, costs, the +5 Soft hands putt bonus, +40% Rollout, one luck node, and that Low ceiling needs Big Brained Upshot.
 
 ## Done when
-- [ ] Beginner cannot Planned Shot until the node is bought.
-- [ ] Checks green.
+- [x] Beginner cannot Planned Shot until the node is bought.
+- [x] Checks green.

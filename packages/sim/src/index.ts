@@ -13,4 +13,5 @@ export * from './putt.ts';
 export * from './rng.ts';
 export * from './round.ts';
 export * from './scoring.ts';
+export * from './skill-tree.ts';
 export * from './throw.ts';
