@@ -1,42 +1,52 @@
 <script lang="ts">
-import { type Course, holeSize, type Vec2 } from '@dgrpg/course-format';
-import type { RoundState } from '@dgrpg/sim';
+import {
+  advanceHole,
+  type GameState,
+  restoreGame,
+  startGame,
+  toProgress,
+  totalScore,
+  withRound,
+} from '@dgrpg/career';
+import type { Course } from '@dgrpg/course-format';
+import { formatScore, type Player } from '@dgrpg/sim';
 import { onMount, untrack } from 'svelte';
 import { availableCourses, loadCourse, watchCourses } from './course-loader.ts';
 import HoleScreen from './HoleScreen.svelte';
+import Scorecard from './Scorecard.svelte';
+import ScreenFrame from './ScreenFrame.svelte';
 
 const {
   initialCourseId,
+  player,
   onExit,
+  onFinished,
 }: {
   initialCourseId: string | undefined;
+  player: Player;
   onExit: () => void;
+  /** Called once when the last hole is done. */
+  onFinished?: (game: GameState) => void;
 } = $props();
 
-// The picker below can switch course, so the prop only seeds it.
+// The picker can switch course, so the prop only seeds it.
 let courseId = $state(untrack(() => initialCourseId) ?? availableCourses[0] ?? '');
-let course = $state.raw<Course | undefined>(undefined);
-let holeIndex = $state(0);
+let game = $state.raw<GameState | undefined>(undefined);
 let loading = $state(true);
 /** Why the last load failed. The previous good course stays on screen while this is shown. */
 let errors = $state.raw<readonly string[]>(
   availableCourses.length === 0 ? ['No courses found in courses/.'] : [],
 );
-/** Handed to the next hole screen so a reload keeps the lie. */
-let resume = $state.raw<RoundState | undefined>(undefined);
+let showCard = $state(false);
 
-// Plain variables: nothing renders from these.
-let lastRound: RoundState | undefined;
 let latestLoad = 0;
 
-const hole = $derived(course?.holes[holeIndex]);
+/** The one place the clock is read: a fresh seed per game. */
+const freshSeed = () => Date.now() >>> 0;
 
-const inside = (round: RoundState, [x, z]: Vec2) => {
-  const [width, depth] = holeSize(round.hole);
-  return x >= 0 && x <= width && z >= 0 && z <= depth;
-};
+const begin = (course: Course): GameState => startGame(course, player, freshSeed());
 
-/** Loads a course. `reload` keeps the current hole and lie, when the edited hole still has them. */
+/** Loads a course. `reload` keeps the hole, lie and rng when the edited hole still has them. */
 const open = async (id: string, reload: boolean) => {
   const ticket = ++latestLoad;
   loading = true;
@@ -49,94 +59,106 @@ const open = async (id: string, reload: boolean) => {
     return;
   }
   errors = [];
-  const currentId = reload ? hole?.id : undefined;
-  const index = Math.max(
-    0,
-    result.course.holes.findIndex((candidate) => candidate.id === currentId),
-  );
-  const next = result.course.holes[index];
-  const previous = lastRound;
-  resume =
-    reload &&
-    next &&
-    previous &&
-    previous.hole.id === next.id &&
-    inside({ ...previous, hole: next }, previous.lie)
-      ? { ...previous, hole: next }
-      : undefined;
-  course = result.course;
-  holeIndex = index;
+  const previous = game;
+  game = (reload && previous && restoreGame(result.course, toProgress(previous))) || begin(result.course);
 };
 
 const chooseCourse = (id: string) => {
   courseId = id;
-  lastRound = undefined;
+  game = undefined;
   void open(id, false);
 };
 
-const chooseHole = (index: number) => {
-  holeIndex = index;
-  resume = undefined;
-  lastRound = undefined;
+const restart = () => {
+  if (game) game = begin(game.course);
+  showCard = false;
+};
+
+const next = () => {
+  if (!game) return;
+  const advanced = advanceHole(game);
+  game = advanced;
+  if (advanced.status === 'finished') onFinished?.(advanced);
 };
 
 onMount(() => {
   if (courseId) void open(courseId, false);
   return watchCourses(() => void open(courseId, true));
 });
+
+const current = $derived(game);
+const finished = $derived(current?.status === 'finished');
+const lastHole = $derived(current ? current.holeIndex === current.course.holes.length - 1 : false);
+const total = $derived(current ? totalScore(current.scorecard) : undefined);
 </script>
 
-{#if course && hole}
-  {#key hole}
-    <HoleScreen
-      courseName={course.name}
-      {hole}
-      {resume}
-      onRound={(round) => {
-        lastRound = round;
-      }}
-    />
+{#if current && !finished}
+  {#key current.course}
+    {#key current.holeIndex}
+      <HoleScreen
+        courseName={current.course.name}
+        holeNumber={current.holeIndex + 1}
+        holeCount={current.course.holes.length}
+        hole={current.round.hole}
+        initial={current.round}
+        nextLabel={lastHole ? 'Finish round' : 'Next hole'}
+        onNext={next}
+        onRound={(round) => {
+          if (game) game = withRound(game, round);
+        }}
+      />
+    {/key}
   {/key}
 {/if}
 
-<aside class="menu">
-  <button type="button" onclick={onExit}>← Menu</button>
-  {#if availableCourses.length > 1}
-    <label>
-      Course
-      <select value={courseId} onchange={(event) => chooseCourse(event.currentTarget.value)}>
-        {#each availableCourses as id (id)}
-          <option value={id}>{id}</option>
-        {/each}
-      </select>
-    </label>
-  {/if}
-  {#if course && course.holes.length > 1}
-    <div class="holes" role="group" aria-label="Hole">
-      {#each course.holes as option, index (option.id)}
-        <button type="button" class:active={index === holeIndex} onclick={() => chooseHole(index)}>
-          {index + 1}
-        </button>
-      {/each}
+{#if current && finished && total}
+  <ScreenFrame title={`${current.course.name}: round complete`} onBack={onExit}>
+    <p class="final">
+      {total.strokes} strokes on par {total.par}: <strong>{formatScore(total.relative)}</strong>
+    </p>
+    <Scorecard results={current.scorecard} />
+    <div class="actions">
+      <button type="button" onclick={restart}>Play again</button>
+      <button type="button" onclick={onExit}>Menu</button>
     </div>
-  {/if}
-  {#if loading && !course}
-    <p class="hint">Loading course…</p>
-  {/if}
-  {#if errors.length > 0}
-    <div class="problems">
-      <h2>Could not load “{courseId}”</h2>
-      <ul>
-        {#each errors as message (message)}
-          <li>{message}</li>
-        {/each}
-      </ul>
-      {#if course}
-        <p class="hint">Still showing the last version that loaded. Fix the file and save.</p>
-      {/if}
-    </div>
-  {/if}
-</aside>
+  </ScreenFrame>
+{:else}
+  <aside class="menu">
+    <button type="button" onclick={onExit}>← Menu</button>
+    {#if availableCourses.length > 1}
+      <label>
+        Course
+        <select value={courseId} onchange={(event) => chooseCourse(event.currentTarget.value)}>
+          {#each availableCourses as id (id)}
+            <option value={id}>{id}</option>
+          {/each}
+        </select>
+      </label>
+    {/if}
+    {#if current && current.scorecard.length > 0}
+      <button type="button" onclick={() => (showCard = !showCard)}>
+        Scorecard {formatScore(total?.relative ?? 0)}
+      </button>
+      {#if showCard}<Scorecard results={current.scorecard} />{/if}
+    {/if}
+    {#if loading && !current}
+      <p class="hint">Loading course…</p>
+    {/if}
+    {#if errors.length > 0}
+      <div class="problems">
+        <h2>Could not load “{courseId}”</h2>
+        <ul>
+          {#each errors as message (message)}
+            <li>{message}</li>
+          {/each}
+        </ul>
+        {#if current}
+          <p class="hint">Still showing the last version that loaded. Fix the file and save.</p>
+        {/if}
+      </div>
+    {/if}
+  </aside>
+{/if}
 
 <style>
   .menu {
@@ -150,10 +172,6 @@ onMount(() => {
     background: var(--ui-bg);
     border: 1px solid var(--ui-border);
     border-radius: 4px;
-  }
-
-  .menu:empty {
-    display: none;
   }
 
   label {
@@ -177,15 +195,14 @@ onMount(() => {
     background: var(--ui-bg);
   }
 
-  .holes {
-    display: flex;
-    gap: 0.25rem;
-    margin-top: 0.5rem;
+  .final {
+    font-size: 1.1rem;
   }
 
-  button.active {
-    background: var(--ui-active);
-    border-color: var(--ui-text);
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
   }
 
   .problems h2 {

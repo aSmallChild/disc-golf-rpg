@@ -1,4 +1,5 @@
 <script lang="ts">
+import { tester } from '@dgrpg/sim';
 import MainMenu from './MainMenu.svelte';
 import { goBack, goHome, goTo, navigation } from './nav-store.svelte.ts';
 import PlayScreen from './PlayScreen.svelte';
@@ -18,7 +19,7 @@ const screen = $derived(navigation.current);
     ]}
   />
 {:else if screen.kind === 'play'}
-  <PlayScreen initialCourseId={screen.courseId || undefined} onExit={goHome} />
+  <PlayScreen initialCourseId={screen.courseId || undefined} player={tester} onExit={goHome} />
 {:else if screen.kind === 'settings'}
   <ScreenFrame title="Settings" onBack={goBack}>
     <p>Nothing to set yet.</p>

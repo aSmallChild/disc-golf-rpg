@@ -1,5 +1,5 @@
 ---
-status: ready
+status: review
 size: M
 path: critical
 ideas: [player-stats.md]
@@ -42,5 +42,9 @@ Real character data (B2), saves (existing `local-saves` note).
 Menu look and the game's name on the menu.
 
 ## Done when
-- [ ] The app starts at the main menu and a quick round still plays.
-- [ ] Checks green.
+- [x] The app starts at the main menu and a quick round still plays.
+- [x] Checks green. (Component smoke tests skipped: no Svelte test setup exists and the note says to ask first. Router is unit tested, components by svelte-check.)
+
+## Built (path B)
+- `apps/game/src/screens.ts` (pure router, tested), `nav-store.svelte.ts`, `ScreenFrame`, `MainMenu`. The old `App.svelte` became `PlayScreen.svelte`; `App.svelte` is a switch.
+- Added an `apps/game` Vitest project for pure modules. No component test library added (the note says ask first).

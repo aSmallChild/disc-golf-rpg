@@ -181,6 +181,9 @@ importers:
 
   apps/game:
     dependencies:
+      '@dgrpg/career':
+        specifier: workspace:*
+        version: link:../../packages/career
       '@dgrpg/course-format':
         specifier: workspace:*
         version: link:../../packages/course-format
