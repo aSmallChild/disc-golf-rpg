@@ -5,7 +5,7 @@ import { palette } from './palette.ts';
 
 /**
  * Weather visuals (`plans/notes/a4-weather-v1.md`). Rain is always visible: anyone sees it fall.
- * Wind lines only show at the top Read level, because reading the wind is what Read is for.
+ * Wind lines only show at the top perception level, because noticing the wind is what Perception is for.
  * Nothing here decides an outcome; the sim already rolled it.
  */
 
@@ -20,8 +20,8 @@ const WIND_HEIGHT_MAX = 6;
 /** A streak travels this much faster than the wind, so slow wind still reads as motion. */
 const WIND_VISUAL_SCALE = 1.5;
 const WIND_LINE_LENGTH = 0.6;
-/** Read level at which wind lines appear (see `readLevelOf` in the sim). */
-export const WIND_LINES_READ_LEVEL = 2;
+/** Perception level at which wind lines appear (see `perceptionOf` in the sim). */
+export const WIND_LINES_PERCEPTION = 2;
 
 export type WeatherLayerSpec = {
   readonly rainStreaks: number;
@@ -37,13 +37,13 @@ const windComponents = (conditions: Conditions): readonly [number, number] => [
   Math.sin(conditions.wind.dir) * conditions.wind.speed,
 ];
 
-/** What to draw for these conditions at this Read level. Pure, so it can be tested without WebGL. */
-export const weatherLayerSpec = (conditions: Conditions, readLevel: number): WeatherLayerSpec => {
+/** What to draw for these conditions at this perception level. Pure, so it can be tested without WebGL. */
+export const weatherLayerSpec = (conditions: Conditions, perception: number): WeatherLayerSpec => {
   const [wx, wz] = windComponents(conditions);
   return {
     rainStreaks: conditions.rain * RAIN_STREAKS_PER_LEVEL,
     rainDrift: [wx, wz],
-    windLines: readLevel >= WIND_LINES_READ_LEVEL && conditions.wind.speed >= 0.5 ? WIND_LINES : 0,
+    windLines: perception >= WIND_LINES_PERCEPTION && conditions.wind.speed >= 0.5 ? WIND_LINES : 0,
     windVelocity: [wx * WIND_VISUAL_SCALE, wz * WIND_VISUAL_SCALE],
   };
 };
@@ -125,8 +125,8 @@ export type WeatherLayer = {
 };
 
 /** Rain streaks and wind lines over the hole. Add `group` to the scene; geometry is freed with the scene. */
-export const createWeatherLayer = (hole: Hole, conditions: Conditions, readLevel: number): WeatherLayer => {
-  const spec = weatherLayerSpec(conditions, readLevel);
+export const createWeatherLayer = (hole: Hole, conditions: Conditions, perception: number): WeatherLayer => {
+  const spec = weatherLayerSpec(conditions, perception);
   const [width, depth] = holeSize(hole);
   const group = new Group();
   group.name = 'weather';

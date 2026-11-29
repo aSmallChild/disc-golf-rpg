@@ -65,14 +65,15 @@ describe('attribute checks', () => {
   });
 
   it('rolls with the seeded rng and reports a check event', () => {
-    const first = rollAttributeCheck(beginnerCharacter, 'read', 'Spot the wind', createRng(7));
-    const again = rollAttributeCheck(beginnerCharacter, 'read', 'Spot the wind', createRng(7));
+    const first = rollAttributeCheck(beginnerCharacter, 'perception', 'Spot the wind', createRng(7));
+    const again = rollAttributeCheck(beginnerCharacter, 'perception', 'Spot the wind', createRng(7));
     expect(first).toEqual(again);
     expect(first.event).toMatchObject({ type: 'check', label: 'Spot the wind', chance: 50 });
     const seeds = Array.from({ length: 200 }, (_, index) => index + 1);
     const passes = (character: Character) =>
-      seeds.filter((seed) => rollAttributeCheck(character, 'read', 'x', createRng(seed)).success).length;
-    expect(passes(withAttribute('read', 4))).toBeGreaterThan(passes(withAttribute('read', 0)));
+      seeds.filter((seed) => rollAttributeCheck(character, 'perception', 'x', createRng(seed)).success)
+        .length;
+    expect(passes(withAttribute('perception', 4))).toBeGreaterThan(passes(withAttribute('perception', 0)));
   });
 });
 
@@ -112,14 +113,14 @@ describe('perception and rain', () => {
   const wet: Conditions = { ...calmDay, rain: 1, temperature: 12 };
   const dry: Conditions = calmDay;
 
-  it('has three levels from Read', () => {
-    expect([0, 2, 3, 4, 5, 6].map((read) => perceptionOf(withAttribute('read', read)))).toEqual([
-      0, 0, 1, 1, 2, 2,
-    ]);
+  it('has three levels from Perception', () => {
+    expect(
+      [0, 2, 3, 4, 5, 6].map((perception) => perceptionOf(withAttribute('perception', perception))),
+    ).toEqual([0, 0, 1, 1, 2, 2]);
   });
 
   it('a player with no perception can only guess at rain, in words that leak nothing', () => {
-    const blind = withAttribute('read', 1);
+    const blind = withAttribute('perception', 1);
     const line = describeConditions(wet, blind);
     expect(line).toMatch(/might be raining|Rain, or you|damp-ish/);
     expect(line).not.toContain('It is raining.');
@@ -135,19 +136,26 @@ describe('perception and rain', () => {
   });
 
   it('a perceptive player is told plainly, and only when it is wet', () => {
-    expect(describeConditions(wet, withAttribute('read', 3))).toContain('It is wet out.');
-    expect(describeConditions({ ...wet, rain: 2 }, withAttribute('read', 5))).toContain('It is pouring.');
-    expect(describeConditions(dry, withAttribute('read', 5))).not.toMatch(/rain|wet|pouring/i);
+    expect(describeConditions(wet, withAttribute('perception', 3))).toContain('It is wet out.');
+    expect(describeConditions({ ...wet, rain: 2 }, withAttribute('perception', 5))).toContain(
+      'It is pouring.',
+    );
+    expect(describeConditions(dry, withAttribute('perception', 5))).not.toMatch(/rain|wet|pouring/i);
   });
 
   it('the breakdown does not name rain the player cannot perceive, but the grip still suffers', () => {
-    const reasonsFor = (read: number) => {
-      const round = createRound(flatHole(), playerFromCharacter(withAttribute('read', read)), 1, wet);
+    const reasonsFor = (perception: number) => {
+      const round = createRound(
+        flatHole(),
+        playerFromCharacter(withAttribute('perception', perception)),
+        1,
+        wet,
+      );
       return round.player.perception === undefined ? [] : [round.player.perception];
     };
     expect(reasonsFor(1)).toEqual([0]);
-    const lowPlayer = playerFromCharacter(withAttribute('read', 1));
-    const highPlayer = playerFromCharacter(withAttribute('read', 5));
+    const lowPlayer = playerFromCharacter(withAttribute('perception', 1));
+    const highPlayer = playerFromCharacter(withAttribute('perception', 5));
     const sources = (player: typeof lowPlayer) =>
       apply(createRound(flatHole(), player, 3, wet), {
         type: 'standard-shot',

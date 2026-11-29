@@ -9,7 +9,7 @@ export type AttributeId =
   | 'arm'
   | 'touch'
   | 'strength'
-  | 'read'
+  | 'perception'
   | 'composure'
   | 'stamina'
   | 'swagger'
@@ -51,7 +51,16 @@ export type Character = {
 export const newCharacter = (id: string, name: string): Character => ({
   id,
   name,
-  attributes: { arm: 2, touch: 2, strength: 2, read: 2, composure: 2, stamina: 2, swagger: 2, discIq: 2 },
+  attributes: {
+    arm: 2,
+    touch: 2,
+    strength: 2,
+    perception: 2,
+    composure: 2,
+    stamina: 2,
+    swagger: 2,
+    discIq: 2,
+  },
   skillPoints: 0,
   skills: [],
   inventory: [],

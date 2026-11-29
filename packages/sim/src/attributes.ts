@@ -16,7 +16,7 @@ export const attributeLabels: Readonly<Record<AttributeId, string>> = {
   arm: 'Arm',
   touch: 'Touch',
   strength: 'Strength',
-  read: 'Read',
+  perception: 'Perception',
   composure: 'Composure',
   stamina: 'Stamina',
   swagger: 'Swagger',
@@ -62,7 +62,7 @@ export const attributeEffects: readonly AttributeEffect[] = [
   },
   { attribute: 'strength', kind: 'carry', base: tune.carryBase, perPoint: tune.carryPerStrength },
   {
-    attribute: 'read',
+    attribute: 'perception',
     kind: 'perception',
     noticesAt: tune.perceptionNoticesAt,
     seesAllAt: tune.perceptionSeesAllAt,

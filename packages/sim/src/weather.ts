@@ -107,6 +107,8 @@ export const weatherSource: ModifierSource = (ctx) => {
   const { conditions, hole, throwIndex } = ctx.env;
   if (!conditions) return [];
   const mods: Modifier[] = [];
+  // What the player can make of the weather decides how the breakdown names it, never the numbers.
+  const perception = ctx.player.perception ?? 2;
 
   if (ctx.roll === 'release' && hole && ctx.lie && ctx.direction) {
     const wind = windAt(conditions, hole, ctx.lie, throwIndex ?? 0);
@@ -115,6 +117,12 @@ export const weatherSource: ModifierSource = (ctx) => {
     const right = rightOf(ctx.direction);
     const across = Math.abs(wind.speed * (vector[0] * right[0] + vector[1] * right[1]));
     const speed = (value: number) => `${Math.abs(value).toFixed(1)} m/s`;
+    const windName = (kind: string, value: number) =>
+      perception === 0
+        ? "Wind (you can't tell which way)"
+        : perception === 1
+          ? kind
+          : `${kind} ${speed(value)}`;
     if (along <= -tune.windMention) {
       const head = -along;
       mods.push(
@@ -122,7 +130,7 @@ export const weatherSource: ModifierSource = (ctx) => {
           'release',
           'chance',
           'weather:wind',
-          `Headwind ${speed(head)}`,
+          windName('Headwind', head),
           -Math.round(head * tune.headwindChance),
         ),
         modifier(
@@ -150,7 +158,7 @@ export const weatherSource: ModifierSource = (ctx) => {
           'release',
           'chance',
           'weather:wind',
-          `Crosswind ${speed(across)}`,
+          windName('Crosswind', across),
           -Math.round(across * tune.crosswindChance),
         ),
         modifier(
@@ -166,7 +174,6 @@ export const weatherSource: ModifierSource = (ctx) => {
 
   if (conditions.rain > 0) {
     // A player who can't perceive the weather can't name the rain either, but the grip still suffers.
-    const perception = ctx.player.perception ?? 2;
     const word = perception === 0 ? 'Maybe rain' : perception === 1 ? 'Rain' : rainWords[conditions.rain];
     const named = (effect: string) => (perception === 0 ? `${word} (you can't tell)` : `${word} (${effect})`);
     if (ctx.roll === 'release') {
@@ -200,7 +207,8 @@ export const weatherSource: ModifierSource = (ctx) => {
 
   if (conditions.timeOfDay !== 'day') {
     const night = conditions.timeOfDay === 'night';
-    const label = night ? 'Night (can barely see)' : 'Dusk (poor light)';
+    const label =
+      perception === 0 ? "Light (you can't tell)" : night ? 'Night (can barely see)' : 'Dusk (poor light)';
     if (ctx.roll === 'release') {
       mods.push(
         modifier(
@@ -220,9 +228,6 @@ export const weatherSource: ModifierSource = (ctx) => {
   }
   return mods;
 };
-
-/** How much of the weather the character notices: 0 vague, 1 notices, 2 sees everything. See `attributes.ts`. */
-export const readLevelOf = (character: Character): Perception => perceptionOf(character);
 
 /** Compass words with -z as north and +x as east (the tee sits at the south end of the test hole). */
 const compass = (dir: number): string => {
@@ -251,12 +256,25 @@ const breezeWord = (speed: number): string =>
 
 const lightWords: Record<TimeOfDay, string> = { day: '', dusk: 'Light is fading.', night: 'It is dark.' };
 
+/** Same idea as the rain line: with no perception, dusk and night are only guessed at, and day sometimes is too. */
+const unsureAboutLight = [
+  'The light might be going. Or it is your eyes.',
+  'It is either getting dark or you need a nap.',
+] as const;
+
 /** What a player with no perception makes of the sky. Dry or wet, it sounds the same. */
 const unsureAboutRain = [
   'It might be raining, but you are not sure.',
   'Something is landing on you. Rain, or you. Hard to say.',
   'The air feels damp-ish. Or that is you. Moving on.',
 ] as const;
+
+const unsureLight = (conditions: Conditions): string => {
+  const pick = Math.abs(Math.round(conditions.temperature * 3 + conditions.wind.speed * 11));
+  return conditions.timeOfDay !== 'day' || pick % 5 === 0
+    ? (unsureAboutLight[pick % unsureAboutLight.length] ?? '')
+    : '';
+};
 
 /**
  * Rain follows perception (`ideas/weather.md`). With none, a wet hole always gets an "are we sure?"
@@ -276,14 +294,14 @@ const rainLine = (conditions: Conditions, level: Perception): string => {
 };
 
 /**
- * The weather line shown at a hole start. A low Read gets vague words, a middling one the wind direction,
+ * The weather line shown at a hole start. Low perception gets vague words, a middling one the wind direction,
  * a high one the numbers (`ideas/weather.md`).
  */
 export const describeConditions = (conditions: Conditions, character: Character): string => {
-  const level = readLevelOf(character);
+  const level = perceptionOf(character);
   const { speed, dir } = conditions.wind;
   const rain = rainLine(conditions, level);
-  const light = lightWords[conditions.timeOfDay];
+  const light = level === 0 ? unsureLight(conditions) : lightWords[conditions.timeOfDay];
   const wind =
     level === 0
       ? `${breezeWord(speed)}.`

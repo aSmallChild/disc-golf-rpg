@@ -66,9 +66,15 @@ export const scaledBy = (base: number, percent: number): number => base * (1 + p
 
 /** Modifiers the character carries (attributes, skills, gear), stored on the `Player` as plain data. */
 export const characterSource: ModifierSource = (ctx) =>
-  (ctx.player.rules ?? []).filter(
-    (rule) => rule.roll === ctx.roll && conditionHolds(rule.when, ctx.env.conditions),
-  );
+  (ctx.player.rules ?? [])
+    .filter((rule) => rule.roll === ctx.roll && conditionHolds(rule.when, ctx.env.conditions))
+    .map((rule) => (rule.when && (ctx.player.perception ?? 2) === 0 ? vaguely(rule) : rule));
+
+/** A rule that only applies in some weather would reveal it, so it is named without the weather. */
+const vaguely = (rule: Modifier): Modifier => ({
+  ...rule,
+  label: `${rule.label.split(' (')[0]} (something about the weather, you can't tell what)`,
+});
 
 export const modifier = (
   roll: RollKind,

@@ -7,6 +7,7 @@ import {
   type WeatherSpec,
 } from '@dgrpg/course-format';
 import { describe, expect, it } from 'vitest';
+import { perceptionOf } from './attributes.ts';
 import { plannedPuttChance } from './basket-zones.ts';
 import type { Character } from './character.ts';
 import { beginnerCharacter, playerFromCharacter } from './character-player.ts';
@@ -17,7 +18,7 @@ import { puttChance } from './putt.ts';
 import { apply, createRound, previewReasons } from './round.ts';
 import { flatHole } from './test-hole.ts';
 import { rangeFor, throwChance, throwReasons } from './throw.ts';
-import { conditionsFor, describeConditions, readLevelOf, windAt } from './weather.ts';
+import { conditionsFor, describeConditions, windAt } from './weather.ts';
 
 const courseWith = (weather?: WeatherSpec, holeWeather?: WeatherSpec): Course => ({
   formatVersion: COURSE_FORMAT_VERSION,
@@ -259,7 +260,7 @@ describe('weather in the chances', () => {
   it('gusts change the headwind from one throw to the next', () => {
     const gusty = steady(HEAD, 6, { gusts: [1, 1, 1.5, 1.5] });
     const at = (throwIndex: number) =>
-      throwReasons(beginner, lie, target, { kind: 'standard' }, { hole, conditions: gusty, throwIndex }).find(
+      throwReasons(sighted, lie, target, { kind: 'standard' }, { hole, conditions: gusty, throwIndex }).find(
         (reason) => reason.source.startsWith('Headwind'),
       )?.value;
     expect(at(0)).toBe(-12);
@@ -270,21 +271,26 @@ describe('weather in the chances', () => {
     const owned: Character = { ...beginnerCharacter, inventory: ['rain-jacket'] };
     const dressed = equip(owned, 'rain-jacket');
     if ('allowed' in dressed) throw new Error(dressed.why);
-    const player = playerFromCharacter(dressed);
+    const player: Player = { ...playerFromCharacter(dressed), perception: 2 };
     const wet = steady(0, 0, { rain: 1 });
     expect(sum(reasons(wet, player)) - sum(reasons(wet))).not.toBe(0);
     expect(reasons(wet, player).map((reason) => reason.source)).toEqual(
-      expect.arrayContaining(["Maybe rain (you can't tell)", 'Rain jacket (dry arms)']),
+      expect.arrayContaining(['Rain (slippery grip)', 'Rain jacket (dry arms)']),
     );
     expect(reasons(calmDay, player).map((reason) => reason.source)).not.toContain('Rain jacket (dry arms)');
+    // With no perception the gear line would give the rain away, so it is named without it.
+    const blind = playerFromCharacter(dressed);
+    expect(reasons(wet, blind).map((reason) => reason.source)).toContain(
+      "Rain jacket (something about the weather, you can't tell what)",
+    );
   });
 
   it('shows in the round preview and plays out the same twice', () => {
     const conditions = steady(HEAD, 6);
-    const round = createRound(hole, beginner, 4, conditions);
+    const round = createRound(hole, sighted, 4, conditions);
     const action = { type: 'standard-shot', target } as const;
     expect(previewReasons(round, action).map((reason) => reason.source)).toContain('Headwind 6.0 m/s');
-    expect(apply(round, action)).toEqual(apply(createRound(hole, beginner, 4, conditions), action));
+    expect(apply(round, action)).toEqual(apply(createRound(hole, sighted, 4, conditions), action));
     // The weather never uses the throw RNG: calm conditions play out like no conditions at all.
     expect(apply(createRound(hole, beginner, 4, calmDay), action).state.lie).toEqual(
       apply(createRound(hole, beginner, 4), action).state.lie,
@@ -293,22 +299,24 @@ describe('weather in the chances', () => {
 });
 
 describe('describeConditions', () => {
-  const withRead = (read: number): Character => ({
+  const withPerception = (perception: number): Character => ({
     ...beginnerCharacter,
-    attributes: { ...beginnerCharacter.attributes, read },
+    attributes: { ...beginnerCharacter.attributes, perception },
   });
   const weather = steady(0, 6.4, { rain: 1, temperature: 12, timeOfDay: 'dusk' });
 
-  it('uses three levels of Read', () => {
-    expect([1, 2, 3, 4, 5, 6].map((read) => readLevelOf(withRead(read)))).toEqual([0, 0, 1, 1, 2, 2]);
+  it('uses three levels of Perception', () => {
+    expect([1, 2, 3, 4, 5, 6].map((perception) => perceptionOf(withPerception(perception)))).toEqual([
+      0, 0, 1, 1, 2, 2,
+    ]);
   });
 
-  it('is vague at low Read, gives direction in the middle, and numbers at the top', () => {
-    const vague = describeConditions(weather, withRead(2));
-    const direction = describeConditions(weather, withRead(3));
-    const full = describeConditions(weather, withRead(5));
+  it('is vague at low Perception, gives direction in the middle, and numbers at the top', () => {
+    const vague = describeConditions(weather, withPerception(2));
+    const direction = describeConditions(weather, withPerception(3));
+    const full = describeConditions(weather, withPerception(5));
     expect(vague).toBe(
-      'Properly windy. Something is landing on you. Rain, or you. Hard to say. Light is fading.',
+      'Properly windy. Something is landing on you. Rain, or you. Hard to say. The light might be going. Or it is your eyes.',
     );
     expect(direction).toBe('Properly windy, blowing towards the east. It is wet out. Light is fading.');
     expect(full).toBe('Wind 6.4 m/s towards the east, 12°C. It is raining. Light is fading.');
@@ -316,13 +324,14 @@ describe('describeConditions', () => {
     expect(vague).not.toContain('6.4');
   });
 
-  it('says a calm day plainly at any Read', () => {
-    expect(describeConditions(calmDay, withRead(2))).toBe('No wind to speak of.');
-    expect(describeConditions(calmDay, withRead(3))).toBe('No wind to speak of.');
+  it('says a calm day plainly at any Perception', () => {
+    expect(describeConditions(calmDay, withPerception(3))).toBe('No wind to speak of.');
+    // With none, even a fine day may get a guess about the light, so a guess proves nothing.
+    expect(describeConditions(calmDay, withPerception(1))).toMatch(/^No wind to speak of\./);
   });
 
   it('names the compass for each direction', () => {
-    const towards = (dir: number) => describeConditions(steady(dir, 5), withRead(3));
+    const towards = (dir: number) => describeConditions(steady(dir, 5), withPerception(3));
     expect(towards(Math.PI / 2)).toContain('south');
     expect(towards(-Math.PI / 2)).toContain('north');
     expect(towards(Math.PI)).toContain('west');

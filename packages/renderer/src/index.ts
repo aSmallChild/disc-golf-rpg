@@ -63,10 +63,10 @@ export type HoleView = {
   /** Shows, hides, and highlights the Planned Shot regions. */
   readonly showRegions: (display: RegionDisplay) => void;
   /**
-   * Shows the weather: rain streaks, and wind lines when `readLevel` is 2 (see `readLevelOf` in the sim).
+   * Shows the weather: rain streaks, and wind lines when `perception` is 2 (see `perceptionOf` in the sim).
    * `undefined` clears it. Visual only; the sim has already rolled the effects.
    */
-  readonly setWeather: (conditions: Conditions | undefined, readLevel: number) => void;
+  readonly setWeather: (conditions: Conditions | undefined, perception: number) => void;
   /** Plays a throw's moves. Resolves when the disc comes to rest. */
   readonly play: (events: readonly ThrowEvent[]) => Promise<void>;
   readonly dispose: () => void;
@@ -353,14 +353,14 @@ export const mountHoleView = (
         scene.add(aim);
       }
     },
-    setWeather: (conditions, readLevel) => {
+    setWeather: (conditions, perception) => {
       if (weather) {
         scene.remove(weather.group);
         disposeObject(weather.group);
         weather = undefined;
       }
       if (conditions) {
-        weather = createWeatherLayer(hole, conditions, readLevel);
+        weather = createWeatherLayer(hole, conditions, perception);
         scene.add(weather.group);
       }
     },

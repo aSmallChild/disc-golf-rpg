@@ -9,12 +9,12 @@ describe('weatherLayerSpec', () => {
     expect(weatherLayerSpec(calmDay, 2)).toMatchObject({ rainStreaks: 0, windLines: 0 });
   });
 
-  it('shows rain at any Read, more of it when heavy', () => {
+  it('shows rain at any perception, more of it when heavy', () => {
     expect(weatherLayerSpec({ ...calmDay, rain: 1 }, 0).rainStreaks).toBe(250);
     expect(weatherLayerSpec(windy, 0).rainStreaks).toBe(500);
   });
 
-  it('shows wind lines only at the top Read level', () => {
+  it('shows wind lines only at the top perception level', () => {
     expect(weatherLayerSpec(windy, 1).windLines).toBe(0);
     expect(weatherLayerSpec(windy, 2).windLines).toBeGreaterThan(0);
   });

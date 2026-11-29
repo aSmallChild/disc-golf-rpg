@@ -35,7 +35,7 @@ const toReasons = (mods: readonly Modifier[]): readonly Reason[];
 `RollContext` = `{ character, conditions, shotKind, throwType, line, distance, lie }` (plain data).
 - Skill level to value mapping goes in one table: `skillModifier(level): number` (golf score to percentage points) *(suggestion: 5 points per stroke)*.
 - `playerFromCharacter(character): Player` derives the old `Player` so existing code keeps working. Migrate `throw.ts`, `putt.ts`, `trees.ts` to read modifiers one roll at a time, one commit per file, tests green after each.
-- Attribute effects: Arm -> `maxRange`, Touch -> release and putt, Composure -> reserved for nerves (no effect yet), Read -> reserved for weather info. *(suggestion)*
+- Attribute effects: Arm -> `maxRange`, Touch -> release and putt, Composure -> reserved for nerves (no effect yet), Perception -> what the character notices (weather text and labels, see a4). *(suggestion)*
 - `Player` can stay as the roll-facing view. `beginner` and `tester` become characters: `beginnerCharacter`, `testerCharacter` (tester has every unlock).
 
 ## Steps
@@ -64,12 +64,12 @@ Luck spread (`luck-v1`), nerves, tilt, AP, gear and skills content (A2, A3), wea
 - Golden hashes (`golden.test.ts`) prove identical events for fixed seeds.
 
 ## Attribute engine (user direction 2026-12-01)
-The user will review attributes in detail later; for now the engine matters. `attributes.ts` holds one table (`attributeEffects`) saying what each attribute does: roll modifiers, range, carry weight, perception, or reserved (waiting for a system). Everything else asks it (`attributeModifiers`, `rangeAdjustment`, `carryCapacity`, `perceptionOf`). `rollAttributeCheck` / `attributeCheckChance` give any system a seeded, reasoned d100 check on an attribute. Added `strength` to `AttributeId`. `read` stands in for perception until the review decides. Numbers in `attributeTuning`.
+The user will review attributes in detail later; for now the engine matters. `attributes.ts` holds one table (`attributeEffects`) saying what each attribute does: roll modifiers, range, carry weight, perception, or reserved (waiting for a system). Everything else asks it (`attributeModifiers`, `rangeAdjustment`, `carryCapacity`, `perceptionOf`). `rollAttributeCheck` / `attributeCheckChance` give any system a seeded, reasoned d100 check on an attribute. Added `strength` to `AttributeId`. **Perception** was `read` until 2026-12-01 (renamed at the user's request; it is the default name until a better one turns up). Name ideas for the review, none chosen: Perception, Awareness, Nous, Senses, Eye, Savvy, Spot, Instinct, Vision, Observance. Rename = change `AttributeId` and `attributeLabels`. Numbers in `attributeTuning`.
 
 ## Open questions for the user
 - Confirm attribute names (`AttributeId`). Until then they are *(suggestion)*.
 - Skill level to chance: 5 points per stroke is a placeholder.
-- *(suggestion)* Arm: 6 m range per point from 2. Touch: 3 chance points per point from 2, on releases and putts. Composure, Read, Stamina, Swagger, Disc IQ do nothing yet.
+- *(suggestion)* Arm: 6 m range per point from 2. Touch: 3 chance points per point from 2, on releases and putts. Composure, Stamina, Swagger, Disc IQ do nothing yet.
 - *(suggestion)* Tap-ins and lay-ups ignore character modifiers.
 
 ## Done when

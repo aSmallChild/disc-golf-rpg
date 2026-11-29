@@ -22,7 +22,7 @@ export const attributeTuning = {
   /** Carry limit in kg: base plus this per Strength point. */
   carryBase: 2,
   carryPerStrength: 1.5,
-  /** Read at which the character notices the weather, and at which they see all of it. */
+  /** Perception at which the character notices the weather, and at which they see all of it. */
   perceptionNoticesAt: 3,
   perceptionSeesAllAt: 5,
   /** Attribute checks: base chance, and points per attribute point or difficulty step. */

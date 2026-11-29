@@ -3,12 +3,15 @@ import type { Character } from './character.ts';
 import { beginnerCharacter, playerFromCharacter } from './character-player.ts';
 import { type Conditions, calmDay } from './conditions.ts';
 import { catalogue, equip, equippedItems, gearModifiers, itemEffects, unequip } from './gear.ts';
+import type { Player } from './player.ts';
 import { puttReasons } from './putt.ts';
 import { apply, createRound, previewChance, previewReasons } from './round.ts';
 import { awardSkillPoints, buySkill } from './skill-tree.ts';
 import { flatHole } from './test-hole.ts';
 import { throwReasons } from './throw.ts';
 
+/** The character as a player who can see the weather, so labels name it. Perception 0 is tested in weather.test.ts. */
+const sighted = (character: Character): Player => ({ ...playerFromCharacter(character), perception: 2 });
 const rainy: Conditions = { ...calmDay, rain: 1 };
 const sunny: Conditions = calmDay;
 const dusk: Conditions = { ...calmDay, timeOfDay: 'dusk' };
@@ -26,7 +29,7 @@ const equipped = (...ids: readonly string[]): Character =>
   );
 const shotAction = { type: 'standard-shot', target: [30, 90] } as const;
 const reasonsIn = (character: Character, conditions: Conditions) =>
-  previewReasons(createRound(flatHole(), playerFromCharacter(character), 1, conditions), shotAction);
+  previewReasons(createRound(flatHole(), sighted(character), 1, conditions), shotAction);
 
 describe('catalogue', () => {
   it('has five items, each with two or more hooks and a trade-off, one per slot', () => {
@@ -99,7 +102,7 @@ describe('gear in the chances', () => {
     expect(reasonsIn(glasses, sunny).map((reason) => reason.source)).toContain('Sunglasses (no glare)');
     expect(reasonsIn(glasses, dusk)).toContainEqual({ source: 'Sunglasses (too dark)', value: -6 });
     expect(reasonsIn(glasses, rainy)).toEqual(reasonsIn(beginnerCharacter, rainy));
-    const bag = playerFromCharacter(equipped('chalk-bag'));
+    const bag = sighted(equipped('chalk-bag'));
     const hole = flatHole();
     const putts = (conditions: Conditions) => puttReasons(bag, [30, 25], hole.basket, { conditions });
     expect(putts(hot).map((reason) => reason.source)).toContain('Chalk bag (no sweat)');
@@ -107,7 +110,7 @@ describe('gear in the chances', () => {
   });
 
   it('range gear shortens the range and says so in the distance line', () => {
-    const jacket = playerFromCharacter(equipped('rain-jacket'));
+    const jacket = sighted(equipped('rain-jacket'));
     expect(jacket.maxRange).toBe(110);
     const hole = flatHole();
     const reasons = throwReasons(jacket, hole.tee, [30, 90]);
@@ -116,12 +119,12 @@ describe('gear in the chances', () => {
 
   it('shows up in the chance the round reports', () => {
     const wet = (character: Character) =>
-      previewChance(createRound(flatHole(), playerFromCharacter(character), 1, rainy), shotAction);
+      previewChance(createRound(flatHole(), sighted(character), 1, rainy), shotAction);
     expect((wet(equipped('rain-jacket')) ?? 0) - (wet(beginnerCharacter) ?? 0)).toBe(5);
   });
 
   it('is deterministic with fixed seeds', () => {
-    const player = playerFromCharacter(equipped('rain-jacket'));
+    const player = sighted(equipped('rain-jacket'));
     const run = () => apply(createRound(flatHole(), player, 12, rainy), shotAction);
     expect(run()).toEqual(run());
   });
@@ -129,7 +132,7 @@ describe('gear in the chances', () => {
 
 describe('backfire', () => {
   const putting = (character: Character) =>
-    puttReasons(playerFromCharacter(character), [30, 25], flatHole().basket, { conditions: sunny });
+    puttReasons(sighted(character), [30, 25], flatHole().basket, { conditions: sunny });
   const glassesValue = (character: Character) =>
     putting(character).find((reason) => reason.source.startsWith('Sunglasses'));
 
