@@ -41,6 +41,7 @@ const {
   hole,
   initial,
   onRound,
+  onShot,
   onNext,
   nextLabel,
 }: {
@@ -51,6 +52,8 @@ const {
   /** The round to show: a fresh hole, or one carried over from before a course reload. */
   initial: RoundState;
   onRound: (round: RoundState) => void;
+  /** After a throw's playback: the round before and after, for stats. */
+  onShot?: ((before: RoundState, after: RoundState) => void) | undefined;
   /** Moves on once the hole is over. */
   onNext: () => void;
   nextLabel: string;
@@ -222,7 +225,9 @@ const doThrow = async () => {
   lastEvents = [];
   canvas?.setAim(round.lie, undefined);
   await canvas?.play(result.events);
+  const before = round;
   round = result.state;
+  onShot?.(before, result.state);
   lastEvents = result.events;
   target = undefined;
   planned = undefined;

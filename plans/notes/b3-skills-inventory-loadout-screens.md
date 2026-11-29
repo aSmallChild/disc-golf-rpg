@@ -1,5 +1,5 @@
 ---
-status: ready
+status: review
 size: L
 path: critical
 ideas: [item-design-principle.md, skill-scoring.md]
@@ -41,4 +41,12 @@ Disc bag management, item acquisition (shop is B4).
 Number of loadouts. Whether loadouts can change mid-round (suggest no).
 
 ## Done when
-- [ ] Buying a skill and equipping an item persists and shows in the character summary.
+- [x] Buying a skill and equipping an item persists and shows in the character summary.
+
+## Built (path B)
+- All of A's contract is reached through `apps/game/src/sim-adapter.ts`, backed by fixtures in `apps/game/src/fixtures/` (8 skills, 5 items with a gain and a cost each, `playerFromCharacter`, weather). Swapping to A's real exports means editing that one file. `sim-adapter.test.ts` checks the fixture shape.
+- `SkillsScreen` (columns by depth, owned / buyable / locked with the reason), `InventoryScreen` (slots, equip, comparison panel, 3 named loadouts).
+- Loadouts are pure functions in `packages/career/src/loadouts.ts`, stored in `CharacterSave.loadouts` so `Character` in sim is unchanged.
+- *(suggestion)* New characters start with 3 skill points (`careerData.startingSkillPoints`), because no source of points is accepted. Without it nothing could be bought.
+- Open questions still open: number of loadouts (3 *(suggestion)*), changing loadouts mid-round (the UI only offers it outside a round).
+- Step 5 (wire real A exports) is blocked until A's branch merges.

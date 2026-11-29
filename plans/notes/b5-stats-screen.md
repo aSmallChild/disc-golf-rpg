@@ -1,5 +1,5 @@
 ---
-status: ready
+status: review
 size: L
 path: critical
 ideas: [player-stats.md]
@@ -32,4 +32,12 @@ Cross-character leaderboards.
 Metric definitions from `player-stats-v1`.
 
 ## Done when
-- [ ] Finishing a round updates the stats and they show after a reload.
+- [x] Finishing a round updates the stats and they show after a reload (browser check by hand pending).
+
+## Built (path B)
+- `packages/career/src/stats.ts`: `StatsState { rounds, recent, daily }`, `statEventsFrom(before, after, at)`, `recordEvents`, `recordRound`, `condense` (older than 7 days folds to a UTC date, exactly 7 days is kept), `series`, `summarise`, `percent`. Tested, including that condensing keeps totals.
+- Lives in `packages/career`, not `packages/sim/src/stats.ts`, because path A owns sim.
+- Screens: summary lines on the landing page, `StatsScreen` (all time, putting over time, fairways over time) with an SVG `SeriesChart`.
+- Built: circle 1 putts (the sim's putt range is 10 m), fairway hits (a tee shot landing on `fairway` surface, the recommended default), score counts, best round.
+- **Not built, no fake data:** circle 2 putts (the sim has no circle 2 putt, only throws; needs a decision), luck-versus-skill decided shots (needs the "what counts" answer from `player-stats-v1`), per-skill use counts, disc accounting, earnings.
+- Rounds are kept whole (small); only putt and fairway events condense.

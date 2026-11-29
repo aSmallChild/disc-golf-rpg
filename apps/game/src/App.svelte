@@ -1,6 +1,6 @@
 <script lang="ts">
-import { toProgress } from '@dgrpg/career';
-import { findSave, putSave, withLast } from '@dgrpg/save';
+import { condense, recordEvents, recordRound, statEventsFrom, toProgress } from '@dgrpg/career';
+import { findSave, putSave, updateEntry, withLast } from '@dgrpg/save';
 import { tester } from '@dgrpg/sim';
 import { onMount } from 'svelte';
 import CharacterLanding from './CharacterLanding.svelte';
@@ -13,7 +13,9 @@ import PlayScreen from './PlayScreen.svelte';
 import { initProfile, profile, updateSave } from './profile.svelte.ts';
 import ScreenFrame from './ScreenFrame.svelte';
 import SettingsScreen from './SettingsScreen.svelte';
+import ShopScreen from './ShopScreen.svelte';
 import SkillsScreen from './SkillsScreen.svelte';
+import StatsScreen from './StatsScreen.svelte';
 import { playerFromCharacter } from './sim-adapter.ts';
 
 const screen = $derived(navigation.current);
@@ -79,6 +81,24 @@ const continueLast = () => {
     player={entry ? playerFromCharacter(entry.character) : tester}
     resume={screen.resume ? entry?.game : undefined}
     onExit={goHome}
+    onShot={(before, after) => {
+      if (!characterId) return;
+      // The clock is read here, at the edge: the pure stats functions take the time as an argument.
+      const now = Date.now();
+      const events = statEventsFrom(before, after, now);
+      updateSave((save) =>
+        updateEntry(save, characterId, (e) => ({ ...e, stats: condense(recordEvents(e.stats, events), now) })),
+      );
+    }}
+    onFinished={(game) => {
+      if (!characterId) return;
+      updateSave((save) =>
+        updateEntry(save, characterId, (e) => ({
+          ...e,
+          stats: recordRound(e.stats, { courseId: game.course.id, at: Date.now(), holes: game.scorecard }),
+        })),
+      );
+    }}
     onProgress={(game) => {
       if (!characterId) return;
       // A finished game is not resumable: clear it. Stats are recorded in onFinished.
@@ -97,6 +117,10 @@ const continueLast = () => {
   <SkillsScreen characterId={screen.characterId} />
 {:else if screen.kind === 'inventory'}
   <InventoryScreen characterId={screen.characterId} />
+{:else if screen.kind === 'shop'}
+  <ShopScreen characterId={screen.characterId} />
+{:else if screen.kind === 'stats'}
+  <StatsScreen characterId={screen.characterId} />
 {:else if screen.kind === 'settings'}
   <SettingsScreen onBack={goBack} />
 {:else}

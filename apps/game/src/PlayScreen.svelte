@@ -10,7 +10,7 @@ import {
   withRound,
 } from '@dgrpg/career';
 import type { Course } from '@dgrpg/course-format';
-import { formatScore, type Player } from '@dgrpg/sim';
+import { formatScore, type Player, type RoundState } from '@dgrpg/sim';
 import { onMount, untrack } from 'svelte';
 import { availableCourses, loadCourse, watchCourses } from './course-loader.ts';
 import HoleScreen from './HoleScreen.svelte';
@@ -24,6 +24,7 @@ const {
   onExit,
   onProgress,
   onFinished,
+  onShot,
 }: {
   initialCourseId: string | undefined;
   player: Player;
@@ -34,6 +35,8 @@ const {
   onProgress?: (game: GameState) => void;
   /** Called once when the last hole is done. */
   onFinished?: (game: GameState) => void;
+  /** After each throw, for stats. */
+  onShot?: ((before: RoundState, after: RoundState) => void) | undefined;
 } = $props();
 
 // The picker can switch course, so the prop only seeds it.
@@ -119,6 +122,7 @@ const total = $derived(current ? totalScore(current.scorecard) : undefined);
         hole={current.round.hole}
         initial={current.round}
         nextLabel={lastHole ? 'Finish round' : 'Next hole'}
+        {onShot}
         onNext={next}
         onRound={(round) => {
           if (!game) return;

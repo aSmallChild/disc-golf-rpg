@@ -1,7 +1,10 @@
 <script lang="ts">
+import { percent, summarise } from '@dgrpg/career';
 import { findSave } from '@dgrpg/save';
+
 import { goBack, goTo } from './nav-store.svelte.ts';
 import { profile } from './profile.svelte.ts';
+
 import ScreenFrame from './ScreenFrame.svelte';
 import { catalogue } from './sim-adapter.ts';
 
@@ -14,6 +17,8 @@ const wearing = $derived(
     ? Object.values(character.loadout).flatMap((id) => catalogue.filter((item) => item.id === id))
     : [],
 );
+const summary = $derived(entry ? summarise(entry.stats) : undefined);
+const puttPercent = $derived(summary ? percent(summary.putts) : undefined);
 const lastRound = $derived(entry?.stats.rounds.at(-1));
 </script>
 
@@ -34,6 +39,13 @@ const lastRound = $derived(entry?.stats.rounds.at(-1));
           none yet
         {/if}
       </p>
+      {#if summary}
+        <p>
+          <span class="muted">Record</span>
+          {summary.rounds} rounds · {summary.birdies} birdies · putting
+          {puttPercent === undefined ? 'no data yet' : `${puttPercent}%`}
+        </p>
+      {/if}
     </section>
 
     <nav aria-label="Character">

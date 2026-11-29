@@ -101,8 +101,8 @@ export const deserialise = (text: string): Result<SaveFile> => {
   const characters = (raw.characters as readonly Raw[]).map(
     (entry): CharacterSave => ({
       ...(entry as unknown as CharacterSave),
-      stats:
-        isRecord(entry.stats) && Array.isArray(entry.stats.rounds) ? (entry.stats as StatsState) : emptyStats,
+      // Fields added after a save was written fall back to empty.
+      stats: isRecord(entry.stats) ? { ...emptyStats, ...(entry.stats as Partial<StatsState>) } : emptyStats,
       loadouts: Array.isArray(entry.loadouts) ? (entry.loadouts as readonly NamedLoadout[]) : [],
     }),
   );
