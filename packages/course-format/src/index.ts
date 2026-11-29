@@ -129,6 +129,24 @@ export type Bush = {
   readonly density: number;
 };
 
+/**
+ * What the weather on a course or hole may do. Every field is optional and a missing spec means a
+ * calm day, so the field is additive (no version bump). A hole's spec replaces the course's.
+ * The sim turns it into `Conditions` with a seed (`conditionsFor`).
+ */
+export type WeatherSpec = {
+  /** Wind speed range in m/s. */
+  readonly windMin?: number;
+  readonly windMax?: number;
+  /** Direction the wind blows towards, radians on the ground plane (x, z). 0 is +x, a quarter turn is +z. */
+  readonly prevailingDir?: number;
+  /** 0 to 1: how likely rain is on a hole. */
+  readonly rainChance?: number;
+  readonly temperatureMin?: number;
+  readonly temperatureMax?: number;
+  readonly timeOfDay?: 'day' | 'dusk' | 'night';
+};
+
 export type Hole = {
   readonly id: string;
   readonly par: number;
@@ -143,6 +161,7 @@ export type Hole = {
   readonly outOfBounds: readonly OutOfBounds[];
   readonly buildings: readonly Building[];
   readonly bushes: readonly Bush[];
+  readonly weather?: WeatherSpec;
 };
 
 export type Course = {
@@ -150,6 +169,7 @@ export type Course = {
   readonly id: string;
   readonly name: string;
   readonly holes: readonly Hole[];
+  readonly weather?: WeatherSpec;
 };
 
 /**
