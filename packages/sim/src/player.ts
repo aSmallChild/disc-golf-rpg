@@ -1,3 +1,6 @@
+import { beginnerCharacter, playerFromCharacter, testerCharacter } from './character-player.ts';
+import type { Modifier } from './modifiers.ts';
+
 /** Planned Shots are unlocked separately by throw length (`ideas/aimed-shots.md`). */
 export type PlannedShotKind = 'putt' | 'upshot' | 'drive';
 
@@ -11,7 +14,8 @@ export type ThrowType = 'backhand' | 'forehand';
 export type ShotHeight = 'normal' | 'low';
 
 /**
- * Placeholder character until stats and the skill tree exist.
+ * What the rolls read about the person throwing. Derived from a `Character` by
+ * `playerFromCharacter`; tests may still build one by hand.
  * Skills are golf scores: +2 (Double bogey) is bad, -2 (Eagle) is good.
  */
 export type Player = {
@@ -25,37 +29,29 @@ export type Player = {
    * how trees treat the disc; it will touch everything a little later (`ideas/luck.md`).
    */
   readonly luck: number;
-  /** Longest Standard Shot in metres. Will come from the Arm stat later. */
+  /** Longest Standard Shot in metres. Comes from the Arm attribute. */
   readonly maxRange: number;
-  /** Which Planned Shots are unlocked. Will come from the skill tree later. */
+  /** Which Planned Shots are unlocked. Comes from the skill tree. */
   readonly plannedShots: readonly PlannedShotKind[];
-  /** Which lines a Planned Shot can take. Straight is always there. Will come from skill later. */
+  /** Which lines a Planned Shot can take. Straight is always there. */
   readonly lines: readonly ThrowLine[];
   /** Which throw types a Planned Shot can use. Backhand is always there. */
   readonly throwTypes: readonly ThrowType[];
   /** Which heights a Planned Shot can use. Normal is always there. */
   readonly shotHeights: readonly ShotHeight[];
+  /** Modifiers from the character's attributes, skills and gear, as plain data. */
+  readonly rules?: readonly Modifier[];
 };
 
 /** Clearly bad, but not hopeless (`ideas/skill-scoring.md`). Nothing planned is unlocked yet. */
-export const beginner: Player = {
-  name: 'You',
-  skills: { driving: 2, putting: 2 },
-  luck: 2,
-  maxRange: 110,
-  plannedShots: [],
-  lines: ['straight'],
-  throwTypes: ['backhand'],
-  shotHeights: ['normal'],
-};
+export const beginner: Player = playerFromCharacter(beginnerCharacter);
 
 /**
  * A beginner with every Planned Shot and line unlocked, for play-testing until
  * the skill tree exists. Skills stay at beginner level so the odds stay honest.
  */
 export const tester: Player = {
-  ...beginner,
-  name: 'Tester',
+  ...playerFromCharacter(testerCharacter),
   plannedShots: ['putt', 'upshot', 'drive'],
   lines: ['straight', 'hyzer', 'anhyzer'],
   throwTypes: ['backhand', 'forehand'],
