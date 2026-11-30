@@ -5,6 +5,7 @@ export * from './character-player.ts';
 export * from './clock.ts';
 export * from './conditions.ts';
 export * from './disc.ts';
+export * from './discs.ts';
 export * from './events.ts';
 export * from './flight.ts';
 export * from './gear.ts';

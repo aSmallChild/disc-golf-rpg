@@ -43,6 +43,8 @@ export type Character = {
   /** Skill nodes bought in the skill tree. */
   readonly skills: readonly SkillId[];
   readonly inventory: readonly ItemId[];
+  /** Discs in the bag (`discs.ts`). Missing means none. */
+  readonly discs?: readonly string[];
   readonly loadout: Loadout;
   readonly money: number;
 };

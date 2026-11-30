@@ -3,17 +3,26 @@ import {
   ATTRIBUTE_MAX,
   ATTRIBUTE_MIN,
   attributeIds,
+  holdsDisc,
   ownsSkill,
   wearsGear,
   windDegreesOf,
   withAttribute,
+  withDisc,
   withEverySkill,
   withGear,
   withNoSkills,
   withSkill,
   withWeather,
 } from './cheats.ts';
-import { attributeLabels, type Character, type Conditions, catalogue, skillTree } from './sim-adapter.ts';
+import {
+  attributeLabels,
+  type Character,
+  type Conditions,
+  catalogue,
+  discCatalogue,
+  skillTree,
+} from './sim-adapter.ts';
 
 const {
   character,
@@ -82,6 +91,26 @@ const num = (event: Event & { currentTarget: HTMLInputElement }) => Number(event
               onchange={(event) => onCharacter(withGear(character, item.id, event.currentTarget.checked))}
             />
             {item.name} <small>({item.slot})</small>
+          </label>
+        </li>
+      {/each}
+    </ul>
+
+    <h3>Discs in the bag</h3>
+    <div class="row">
+      <button type="button" onclick={() => onCharacter(discCatalogue.reduce((next, disc) => withDisc(next, disc.id, true), character))}>All</button>
+      <button type="button" onclick={() => onCharacter(discCatalogue.reduce((next, disc) => withDisc(next, disc.id, false), character))}>None</button>
+    </div>
+    <ul>
+      {#each discCatalogue as disc (disc.id)}
+        <li>
+          <label>
+            <input
+              type="checkbox"
+              checked={holdsDisc(character, disc.id)}
+              onchange={(event) => onCharacter(withDisc(character, disc.id, event.currentTarget.checked))}
+            />
+            {disc.name} <small>({disc.type}, {disc.speed})</small>
           </label>
         </li>
       {/each}

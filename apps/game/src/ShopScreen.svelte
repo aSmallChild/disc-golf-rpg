@@ -4,7 +4,7 @@ import { findSave, updateCharacterOf } from '@dgrpg/save';
 import type { ItemSlot } from '@dgrpg/sim';
 import { Tween } from 'svelte/motion';
 import { fly } from 'svelte/transition';
-import { goBack } from './nav-store.svelte.ts';
+import { goBack, goTo } from './nav-store.svelte.ts';
 import { profile, updateSave } from './profile.svelte.ts';
 import ScreenFrame from './ScreenFrame.svelte';
 import { catalogue, itemEffects } from './sim-adapter.ts';
@@ -73,6 +73,10 @@ const isTradeOff = (line: string) => line.startsWith('Trade-off:');
   {/snippet}
 
   {#if character}
+    <p class="discs-link">
+      <button type="button" class="btn" onclick={() => goTo({ kind: 'disc-shop', characterId })}>Disc shop</button>
+      <span class="muted">Discs from six brands, each with a theme.</span>
+    </p>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" aria-selected={tab === 'buy'} class:on={tab === 'buy'} onclick={() => (tab = 'buy')}>
         Buy <span class="count">{stock.length}</span>
@@ -157,6 +161,13 @@ const isTradeOff = (line: string) => line.startsWith('Trade-off:');
     background: var(--accent);
     color: var(--accent-ink);
     font-weight: 700;
+  }
+
+  .discs-link {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin: 0 0 0.9rem;
   }
 
   .tabs {

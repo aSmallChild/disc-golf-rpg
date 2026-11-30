@@ -1,6 +1,7 @@
 export * from './career.ts';
 export * from './characters.ts';
 export * from './data.ts';
+export * from './disc-shop.ts';
 export * from './divisions.ts';
 export * from './game.ts';
 export * from './kit.ts';

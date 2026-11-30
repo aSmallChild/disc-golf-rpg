@@ -8,6 +8,7 @@ import {
 } from './basket-zones.ts';
 import { type ClockPreview, clockFor } from './clock.ts';
 import { type Conditions, calmDay } from './conditions.ts';
+import type { DiscId } from './discs.ts';
 import type { Reason, ThrowEvent } from './events.ts';
 import type { FlightLeg } from './flight.ts';
 import { distance2 } from './geometry.ts';
@@ -33,6 +34,8 @@ export type RoundState = {
   readonly conditions: Conditions;
   /** Pre-shot actions done for the next throw (`prep.ts`). Cleared by every throw. */
   readonly prep?: readonly PrepId[];
+  /** The disc in hand, from the bag. Stays until changed. Missing means the house disc. */
+  readonly disc?: DiscId;
 };
 
 /**
@@ -53,7 +56,9 @@ export type Action =
     }
   | { readonly type: 'planned-putt'; readonly zone: BasketZone }
   /** A pre-shot action with gear (chalk up, read the wind, range find). Costs AP, changes no stroke. */
-  | { readonly type: 'prep'; readonly prep: PrepId };
+  | { readonly type: 'prep'; readonly prep: PrepId }
+  /** Takes a disc out of the bag (or the house disc with `undefined`). Free. */
+  | { readonly type: 'select-disc'; readonly disc: DiscId | undefined };
 
 export type ShotKind = 'throw' | 'putt';
 
@@ -80,6 +85,7 @@ export const envOf = (state: RoundState): RollEnv => ({
   throwIndex: state.strokes,
   conditions: state.conditions,
   ...(state.prep ? { prep: state.prep } : {}),
+  ...(state.disc ? { disc: state.disc } : {}),
 });
 
 export const shotKind = (state: RoundState): ShotKind =>
@@ -90,7 +96,8 @@ type Plan =
   | { readonly kind: 'throw'; readonly target: Vec2; readonly style: ThrowStyle }
   | { readonly kind: 'putt' }
   | { readonly kind: 'planned-putt'; readonly zone: BasketZone }
-  | { readonly kind: 'prep'; readonly prep: PrepId };
+  | { readonly kind: 'prep'; readonly prep: PrepId }
+  | { readonly kind: 'select-disc'; readonly disc: DiscId | undefined };
 
 const planAction = (state: RoundState, action: Action): Plan | Refusal => {
   const { hole, lie } = state;
@@ -119,6 +126,10 @@ const planAction = (state: RoundState, action: Action): Plan | Refusal => {
       const check = checkPlannedPutt(hole, lie);
       return check.allowed ? { kind: 'planned-putt', zone: action.zone } : check;
     }
+    case 'select-disc':
+      return action.disc === undefined || (state.player.discs ?? []).includes(action.disc)
+        ? { kind: 'select-disc', disc: action.disc }
+        : { allowed: false, why: 'That disc is not in your bag.' };
     case 'prep': {
       const spec = prepById(action.prep);
       if (!spec) return { allowed: false, why: 'There is no such action.' };
@@ -165,6 +176,7 @@ export const previewReasons = (state: RoundState, action: Action): readonly Reas
     case 'throw':
       return throwReasons(player, lie, plan.target, plan.style, envOf(state));
     case 'prep':
+    case 'select-disc':
       return [];
   }
 };
@@ -207,6 +219,7 @@ export const previewChance = (state: RoundState, action: Action): number | undef
     case 'throw':
       return throwChance(player, lie, plan.target, plan.style, envOf(state));
     case 'prep':
+    case 'select-disc':
       return undefined;
   }
 };
@@ -265,6 +278,10 @@ export const apply = (
   const { hole, player, lie, rng } = state;
 
   switch (plan.kind) {
+    case 'select-disc': {
+      const { disc: _old, ...rest } = state;
+      return { state: plan.disc === undefined ? rest : { ...rest, disc: plan.disc }, events: [] };
+    }
     case 'prep': {
       const spec = prepById(plan.prep);
       return {

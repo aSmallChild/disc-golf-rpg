@@ -23,6 +23,8 @@ export const apCostsOf = (action: Action, kind: ShotKind): readonly ApCost[] => 
         : [{ source: 'Standard Shot', ap: tune.standardThrow }];
     case 'planned-shot':
       return [{ source: 'Big Brained Shot (planning takes time)', ap: tune.plannedThrow }];
+    case 'select-disc':
+      return [];
     case 'prep':
       return [{ source: prepById(action.prep)?.label ?? action.prep, ap: prepById(action.prep)?.ap ?? 0 }];
     case 'planned-putt':

@@ -1,6 +1,7 @@
 import { carryCapacity } from './attributes.ts';
 import type { Character, ItemId, ItemSlot, ItemSummary } from './character.ts';
 import { type ConditionTest, describeTest } from './conditions.ts';
+import { discWeight } from './discs.ts';
 import type { Modifier, ModifierKind, RollKind } from './modifiers.ts';
 import type { Refusal } from './planned.ts';
 import { type PrepId, prepById } from './prep.ts';
@@ -161,7 +162,7 @@ export const itemWeight = (id: ItemId): number => itemById(id)?.weight ?? 0;
 
 /** Weight of everything in the bag, equipped or not. */
 export const carriedWeight = (character: Character): number =>
-  character.inventory.reduce((sum, id) => sum + itemWeight(id), 0);
+  character.inventory.reduce((sum, id) => sum + itemWeight(id), 0) + discWeight(character);
 
 /** The order slots are listed in, so the breakdown stays stable. */
 const slotOrder: readonly ItemSlot[] = ['head', 'eyes', 'hands', 'body', 'feet', 'bag'];

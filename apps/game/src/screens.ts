@@ -20,6 +20,7 @@ export type Screen =
   | { readonly kind: 'skills'; readonly characterId: string }
   | { readonly kind: 'inventory'; readonly characterId: string }
   | { readonly kind: 'shop'; readonly characterId: string }
+  | { readonly kind: 'disc-shop'; readonly characterId: string }
   | { readonly kind: 'stats'; readonly characterId: string }
   | { readonly kind: 'career'; readonly characterId: string }
   | { readonly kind: 'settings' };

@@ -78,6 +78,22 @@ export const landingTuning = {
   minimumMetres: 1.5,
 } as const;
 
+/** Discs and brands (`discs.ts`). All *(suggestion)* numbers. */
+export const discTuning = {
+  /** Kilograms per disc in the bag. */
+  weight: 0.17,
+  /** List price by mold, before the brand's premium. */
+  price: { putter: 12, midrange: 14, driver: 17 },
+  /** A disc of this speed changes nothing about range; each speed point above or below moves it this many percent. */
+  baseSpeed: 6,
+  rangePerSpeed: 4,
+  /** Above this speed a disc costs control: points per speed point per stroke the driving is over par. */
+  comfortSpeed: 6,
+  controlPerSpeedStroke: 1.5,
+  putterPutt: 2,
+  driverPutt: 4,
+} as const;
+
 /** Weather (A4). Wind speeds are m/s; chance values are points; range, scatter and roll values are percent. */
 export const weatherTuning = {
   /** A new gust level holds for at least this many throws. */

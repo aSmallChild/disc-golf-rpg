@@ -1,5 +1,6 @@
 import type { Hole, Vec2 } from '@dgrpg/course-format';
 import { type Conditions, type ConditionTest, conditionHolds } from './conditions.ts';
+import { type DiscId, discModifiers } from './discs.ts';
 import type { Reason } from './events.ts';
 import type { Player } from './player.ts';
 import { hasPrep, type PrepId } from './prep.ts';
@@ -39,6 +40,8 @@ export type RollEnv = {
   readonly throwIndex?: number;
   /** Pre-shot actions done before this throw. */
   readonly prep?: readonly PrepId[];
+  /** The disc in hand. Missing means the house disc, which changes nothing. */
+  readonly disc?: DiscId;
 };
 
 export type RollContext = {
@@ -70,15 +73,17 @@ export const totalOf = (modifiers: readonly Modifier[], kind: Exclude<ModifierKi
 export const scaledBy = (base: number, percent: number): number => base * (1 + percent / 100);
 
 /** Modifiers the character carries (attributes, skills, gear), stored on the `Player` as plain data. */
-export const characterSource: ModifierSource = (ctx) =>
-  (ctx.player.rules ?? [])
+export const characterSource: ModifierSource = (ctx) => [
+  ...(ctx.player.rules ?? [])
     .filter(
       (rule) =>
         rule.roll === ctx.roll &&
         conditionHolds(rule.when, ctx.env.conditions) &&
         (rule.requires === undefined || hasPrep(ctx.env.prep, rule.requires)),
     )
-    .map((rule) => (rule.when && (ctx.player.perception ?? 2) === 0 ? vaguely(rule) : rule));
+    .map((rule) => (rule.when && (ctx.player.perception ?? 2) === 0 ? vaguely(rule) : rule)),
+  ...discModifiers(ctx),
+];
 
 /** A rule that only applies in some weather would reveal it, so it is named without the weather. */
 const vaguely = (rule: Modifier): Modifier => ({

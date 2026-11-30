@@ -19,6 +19,7 @@ import CareerScreen from './CareerScreen.svelte';
 import CharacterLanding from './CharacterLanding.svelte';
 import CharacterSelect from './CharacterSelect.svelte';
 import CourseSelect from './CourseSelect.svelte';
+import DiscShopScreen from './DiscShopScreen.svelte';
 import InventoryScreen from './InventoryScreen.svelte';
 import MainMenu from './MainMenu.svelte';
 import { goBack, goHome, goTo, navigation } from './nav-store.svelte.ts';
@@ -179,6 +180,8 @@ const continueLast = () => {
       }}
     />
   {/if}
+{:else if screen.kind === 'disc-shop'}
+  <DiscShopScreen characterId={screen.characterId} />
 {:else if screen.kind === 'shop'}
   <ShopScreen characterId={screen.characterId} />
 {:else if screen.kind === 'stats'}

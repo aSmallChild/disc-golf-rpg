@@ -68,6 +68,16 @@ export const withEverySkill = (character: Character): Character => ({
 
 export const withNoSkills = (character: Character): Character => ({ ...character, skills: [] });
 
+/** Puts a disc in the bag for free, or takes it out. Ignores what can be carried. */
+export const withDisc = (character: Character, discId: string, inBag: boolean): Character => {
+  const held = character.discs ?? [];
+  if (inBag) return held.includes(discId) ? character : { ...character, discs: [...held, discId] };
+  return { ...character, discs: held.filter((id) => id !== discId) };
+};
+
+export const holdsDisc = (character: Character, discId: string): boolean =>
+  character.discs?.includes(discId) ?? false;
+
 export type WeatherPatch = {
   readonly rain?: 0 | 1 | 2;
   readonly timeOfDay?: Conditions['timeOfDay'];

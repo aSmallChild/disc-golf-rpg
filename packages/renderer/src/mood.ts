@@ -3,8 +3,8 @@ import { palette } from './palette.ts';
 
 /**
  * The mood of the sky and light: rain makes it overcast, dusk and night make it dim.
- * Rain is seen by anyone. Dusk and night follow the same perception rule as the rest of the weather
- * (`ideas/weather.md`): a player with none cannot tell the light is going, so nothing dims for them.
+ * Rain is seen by anyone. A player who cannot make out the light (perception 0) sees it as always night:
+ * they cannot tell dusk from night from day, and the dark is the safe guess (user, 2026-12-01).
  * Visual only; the sim has already rolled the effects.
  */
 
@@ -19,6 +19,7 @@ export type Mood = {
   readonly fill: number;
 };
 
+/** What a player who notices the light sees on a clear day. */
 export const clearMood: Mood = { sky: palette.sky, fog: palette.fog, sun: 1, fill: 1 };
 
 const channel = (colour: number, shift: number) => (colour >> shift) & 0xff;
@@ -42,7 +43,7 @@ export const moodFor = (conditions: Conditions | undefined, perception: number):
   if (!conditions) return clearMood;
   const gloom = conditions.rain * OVERCAST_PER_LEVEL;
   const sees = perception >= LIGHT_PERCEPTION;
-  const time = sees ? conditions.timeOfDay : 'day';
+  const time = sees ? conditions.timeOfDay : 'night';
   const toned = (base: number) => {
     const grey = mixColour(base, OVERCAST, gloom);
     return time === 'dusk'

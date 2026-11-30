@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   attributeIds,
+  holdsDisc,
   ownsSkill,
   wearsGear,
   windDegreesOf,
   withAttribute,
+  withDisc,
   withEverySkill,
   withGear,
   withNoSkills,
   withSkill,
   withWeather,
 } from './cheats.ts';
-import { catalogue, newCharacter, playerFromCharacter, skillTree } from './sim-adapter.ts';
+import { catalogue, discCatalogue, newCharacter, playerFromCharacter, skillTree } from './sim-adapter.ts';
 
 const base = newCharacter('c', 'Cheater');
 
@@ -63,6 +65,18 @@ describe('cheat edits are plain data over the real pipeline', () => {
     expect(playerFromCharacter(everything).rules?.length ?? 0).toBeGreaterThan(
       playerFromCharacter(base).rules?.length ?? 0,
     );
+  });
+});
+
+describe('disc cheats', () => {
+  it('puts any disc in the bag for free and takes it out again, without duplicates', () => {
+    const [first] = discCatalogue;
+    if (!first) throw new Error('the disc catalogue is empty');
+    const held = withDisc(withDisc(base, first.id, true), first.id, true);
+    expect(held.discs).toEqual([first.id]);
+    expect(holdsDisc(held, first.id)).toBe(true);
+    expect(playerFromCharacter(held).discs).toEqual([first.id]);
+    expect(withDisc(held, first.id, false).discs).toEqual([]);
   });
 });
 

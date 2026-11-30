@@ -15,6 +15,8 @@ import {
   checkAction,
   describeConditionsAt,
   describeDistance,
+  discById,
+  discEffects,
   distanceToBasket,
   holeResultLabel,
   lineBulge,
@@ -208,7 +210,10 @@ $effect(() => {
   const { player: outside, conditions } = initial;
   untrack(() => {
     if (outside !== round.player || conditions !== round.conditions) {
-      round = { ...round, player: outside, conditions };
+      // A disc taken out of the bag cannot stay in hand.
+      const { disc, ...rest } = round;
+      const kept = disc !== undefined && (outside.discs ?? []).includes(disc) ? { disc } : {};
+      round = { ...rest, ...kept, player: outside, conditions };
     }
   });
 });
@@ -285,6 +290,14 @@ const onGroundClick = (point: Vec2) => {
       : undefined;
 };
 
+/** The discs in the bag, and the one in hand. */
+const bag = $derived((round.player.discs ?? []).flatMap((id) => discById(id) ?? []));
+const inHand = $derived(round.disc);
+const pickDisc = (id: string) => {
+  const result = apply(round, { type: 'select-disc', disc: id === '' ? undefined : id });
+  round = result.state;
+};
+
 /** Pre-shot actions the worn gear allows. */
 const availablePreps = $derived(preps.filter((spec) => canPrep(round.player, spec.id)));
 const doPrep = (id: PrepId) => {
@@ -333,6 +346,21 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
     {/each}
   </div>
   <p class="hint">Drag to orbit · right-drag or WASD/arrows to pan · scroll to zoom</p>
+
+  {#if playing && bag.length > 0}
+    <label class="disc-pick">
+      Disc
+      <select value={inHand ?? ''} onchange={(event) => pickDisc(event.currentTarget.value)}>
+        <option value="">House disc (no effect)</option>
+        {#each bag as disc (disc.id)}
+          <option value={disc.id}>{disc.name} · {disc.type} · {disc.speed}/{disc.glide}/{disc.turn}/{disc.fade}</option>
+        {/each}
+      </select>
+    </label>
+    {#if inHand}
+      <p class="hint">{discEffects(inHand).join(' · ')}</p>
+    {/if}
+  {/if}
 
   {#if playing && availablePreps.length > 0}
     <div class="row" role="group" aria-label="Before the throw">

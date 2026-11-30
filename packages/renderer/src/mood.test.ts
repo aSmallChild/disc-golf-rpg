@@ -12,20 +12,25 @@ describe('moodFor', () => {
     expect(moodFor(undefined, 2)).toEqual(clearMood);
   });
 
-  it('greys and dims with rain, more when heavy, at any perception', () => {
-    const rain = (level: 1 | 2, perception: number) => moodFor({ ...calmDay, rain: level }, perception);
-    expect(rain(1, 0).sky).not.toBe(clearMood.sky);
-    expect(rain(2, 0).sun).toBeLessThan(rain(1, 0).sun);
-    expect(rain(1, 0).sun).toBeLessThan(1);
-    expect(rain(2, 0)).toEqual(rain(2, 2));
+  it('greys and dims with rain, more when heavy', () => {
+    const rain = (level: 1 | 2) => moodFor({ ...calmDay, rain: level }, 1);
+    expect(rain(1).sky).not.toBe(clearMood.sky);
+    expect(rain(2).sun).toBeLessThan(rain(1).sun);
+    expect(rain(1).sun).toBeLessThan(1);
   });
 
-  it('dims at dusk and more at night, but only for a player who notices the light', () => {
+  it('dims at dusk and more at night for a player who notices the light', () => {
     const at = (timeOfDay: Conditions['timeOfDay'], perception: number) =>
       moodFor({ ...calmDay, timeOfDay }, perception);
     expect(at('night', 1).sun).toBeLessThan(at('dusk', 1).sun);
     expect(at('dusk', 1).sun).toBeLessThan(1);
-    expect(at('night', 0)).toEqual(clearMood);
+    expect(at('day', 1)).toEqual(clearMood);
+  });
+
+  it('is always night for a player with no perception, whatever the hour', () => {
+    const at = (timeOfDay: Conditions['timeOfDay']) => moodFor({ ...calmDay, timeOfDay }, 0);
+    expect(at('day')).toEqual(at('night'));
+    expect(at('day').sun).toBeLessThan(moodFor(calmDay, 1).sun);
   });
 
   it('mixes colours channel by channel', () => {
