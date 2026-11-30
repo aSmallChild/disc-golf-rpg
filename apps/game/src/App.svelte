@@ -52,7 +52,12 @@ const recordShot = (characterId: string, before: RoundState, after: RoundState) 
   const now = Date.now();
   const events = statEventsFrom(before, after, now);
   updateSave((save) =>
-    updateEntry(save, characterId, (e) => ({ ...e, stats: condense(recordEvents(e.stats, events), now) })),
+    updateEntry(save, characterId, (e) => ({
+      ...e,
+      // The throw wore the disc in hand: keep that on the character.
+      character: after.player.discs ? { ...e.character, discs: after.player.discs } : e.character,
+      stats: condense(recordEvents(e.stats, events), now),
+    })),
   );
 };
 

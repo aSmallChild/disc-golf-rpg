@@ -85,13 +85,35 @@ export const discTuning = {
   /** List price by mold, before the brand's premium. */
   price: { putter: 12, midrange: 14, driver: 17 },
   /** A disc of this speed changes nothing about range; each speed point above or below moves it this many percent. */
-  baseSpeed: 6,
+  baseSpeed: 5,
   rangePerSpeed: 4,
   /** Above this speed a disc costs control: points per speed point per stroke the driving is over par. */
-  comfortSpeed: 6,
+  comfortSpeed: 5,
   controlPerSpeedStroke: 1.5,
   putterPutt: 2,
   driverPutt: 4,
+  /**
+   * Wear (`discs.ts`): points per throw, per tree touched, and per point of the ground's hardness. A disc is
+   * about 63% beaten in after `wearScale` points, and a throw that scratches by `noteWear` or more gets a line in the log.
+   */
+  wearScale: 150,
+  wearPerThrow: 0.4,
+  wearPerContact: 0.6,
+  /** A putt barely wears the disc. */
+  wearPerPutt: 0.1,
+  wearPerGroundHardness: 0.5,
+  noteWear: 1,
+  /** A fully beaten in disc has this much more turn and this much less fade. */
+  turnLoss: 2.5,
+  fadeLoss: 1.5,
+  /** Turn plus fade of the stable mid: stability is measured from it. */
+  stableNet: 2,
+  /** Sideways bow of the flight per stability point, as a share of the throw. */
+  bulgePerStability: 0.012,
+  /** Chance points per stability point per m/s of headwind: overstable holds, understable turns over. */
+  stabilityPerHeadwind: 0.25,
+  /** What the shop gives for a worn disc: the usual share, less this share per point of wear. */
+  wornSellPenalty: 0.5,
 } as const;
 
 /** Weather (A4). Wind speeds are m/s; chance values are points; range, scatter and roll values are percent. */

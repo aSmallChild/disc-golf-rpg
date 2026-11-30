@@ -1,6 +1,6 @@
 import { attributeModifiers, perceptionOf, rangeAdjustment } from './attributes.ts';
 import { type Character, newCharacter } from './character.ts';
-import { discCatalogue } from './discs.ts';
+import { discCatalogue, starterDiscs } from './discs.ts';
 import { equippedItems, gearModifiers } from './gear.ts';
 import type { Player } from './player.ts';
 import { skillLevelsOf, skillModifiers, skillTree, unlocksOf } from './skill-tree.ts';
@@ -11,7 +11,10 @@ export const beginnerCharacter: Character = newCharacter('beginner', 'You');
 /** A beginner with every unlock node bought, for play-testing. Skills stay at beginner level so the odds stay honest. */
 export const testerCharacter: Character = {
   ...newCharacter('tester', 'Tester'),
-  discs: discCatalogue.map((candidate) => candidate.id),
+  discs: [
+    ...starterDiscs,
+    ...discCatalogue.map((candidate) => ({ uid: `${candidate.id}-1`, model: candidate.id, wear: 0 })),
+  ],
   skills: skillTree.filter((node) => node.kind === 'unlock').map((node) => node.id),
 };
 

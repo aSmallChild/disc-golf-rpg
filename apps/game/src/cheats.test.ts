@@ -73,10 +73,12 @@ describe('disc cheats', () => {
     const [first] = discCatalogue;
     if (!first) throw new Error('the disc catalogue is empty');
     const held = withDisc(withDisc(base, first.id, true), first.id, true);
-    expect(held.discs).toEqual([first.id]);
+    expect(held.discs?.filter((disc) => disc.model === first.id)).toHaveLength(1);
+    // The character keeps the old disc every new one starts with.
+    expect(held.discs?.some((disc) => disc.model === 'unmarked-mid')).toBe(true);
     expect(holdsDisc(held, first.id)).toBe(true);
-    expect(playerFromCharacter(held).discs).toEqual([first.id]);
-    expect(withDisc(held, first.id, false).discs).toEqual([]);
+    expect(playerFromCharacter(held).discs?.some((disc) => disc.model === first.id)).toBe(true);
+    expect(holdsDisc(withDisc(held, first.id, false), first.id)).toBe(false);
   });
 });
 

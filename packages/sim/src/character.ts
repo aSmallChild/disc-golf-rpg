@@ -1,3 +1,5 @@
+import { type OwnedDisc, starterDiscs } from './discs.ts';
+
 /**
  * Shared contract between development path A (systems) and path B (menus and career).
  * See `plans/archive/notes/character-contract.md`. Path A owns this file and may add fields.
@@ -44,7 +46,7 @@ export type Character = {
   readonly skills: readonly SkillId[];
   readonly inventory: readonly ItemId[];
   /** Discs in the bag (`discs.ts`). Missing means none. */
-  readonly discs?: readonly string[];
+  readonly discs?: readonly OwnedDisc[];
   readonly loadout: Loadout;
   readonly money: number;
 };
@@ -66,6 +68,8 @@ export const newCharacter = (id: string, name: string): Character => ({
   skillPoints: 0,
   skills: [],
   inventory: [],
+  // Found outside any gameplay: an old stable mid with no phone number on the back.
+  discs: starterDiscs,
   loadout: {},
   money: 0,
 });

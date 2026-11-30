@@ -1,6 +1,6 @@
 import type { Hole, Vec2 } from '@dgrpg/course-format';
 import { type Conditions, type ConditionTest, conditionHolds } from './conditions.ts';
-import { type DiscId, discModifiers } from './discs.ts';
+import { discModifiers } from './discs.ts';
 import type { Reason } from './events.ts';
 import type { Player } from './player.ts';
 import { hasPrep, type PrepId } from './prep.ts';
@@ -40,8 +40,8 @@ export type RollEnv = {
   readonly throwIndex?: number;
   /** Pre-shot actions done before this throw. */
   readonly prep?: readonly PrepId[];
-  /** The disc in hand. Missing means the house disc, which changes nothing. */
-  readonly disc?: DiscId;
+  /** The uid of the disc in hand. Missing means the house disc, which changes nothing. */
+  readonly disc?: string;
 };
 
 export type RollContext = {

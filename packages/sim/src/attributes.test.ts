@@ -95,7 +95,11 @@ describe('carry weight', () => {
       if ('allowed' in next) throw new Error(next.why);
       return next;
     };
-    const loaded = ['rain-jacket', 'grippy-shoes', 'chalk-bag'].reduce(add, beginnerCharacter);
+    // Without the old disc a new character finds, so the sums are the gear's alone.
+    const loaded = ['rain-jacket', 'grippy-shoes', 'chalk-bag'].reduce(add, {
+      ...beginnerCharacter,
+      discs: [],
+    });
     expect(carriedWeight(loaded)).toBe(4.5);
     expect(addToInventory(loaded, 'cap')).toMatchObject({ inventory: expect.arrayContaining(['cap']) });
     expect(addToInventory(loaded, 'chalk-bag')).toMatchObject({ allowed: false });

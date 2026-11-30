@@ -8,7 +8,7 @@ import {
 } from './basket-zones.ts';
 import { type ClockPreview, clockFor } from './clock.ts';
 import { type Conditions, calmDay } from './conditions.ts';
-import type { DiscId } from './discs.ts';
+import { discBulge, heldDisc, throwWear, wearDisc } from './discs.ts';
 import type { Reason, ThrowEvent } from './events.ts';
 import type { FlightLeg } from './flight.ts';
 import { distance2 } from './geometry.ts';
@@ -20,6 +20,7 @@ import { PUTT_RANGE, type PuttResolution, puttAimLeg, puttChance, puttReasons, r
 import { createRng, type Rng } from './rng.ts';
 import { landingRadius, resolveThrow, type ThrowStyle, throwChance, throwReasons } from './throw.ts';
 import { clearOfTrunks, flyThroughTrees } from './trees.ts';
+import { discTuning } from './tuning.ts';
 import { windReadFade } from './weather.ts';
 
 /** Plain, serialisable state for one player playing one hole. */
@@ -34,8 +35,8 @@ export type RoundState = {
   readonly conditions: Conditions;
   /** Pre-shot actions done for the next throw (`prep.ts`). Cleared by every throw. */
   readonly prep?: readonly PrepId[];
-  /** The disc in hand, from the bag. Stays until changed. Missing means the house disc. */
-  readonly disc?: DiscId;
+  /** The uid of the disc in hand, from the bag. Stays until changed. Missing means the house disc. */
+  readonly disc?: string;
 };
 
 /**
@@ -58,7 +59,7 @@ export type Action =
   /** A pre-shot action with gear (chalk up, read the wind, range find). Costs AP, changes no stroke. */
   | { readonly type: 'prep'; readonly prep: PrepId }
   /** Takes a disc out of the bag (or the house disc with `undefined`). Free. */
-  | { readonly type: 'select-disc'; readonly disc: DiscId | undefined };
+  | { readonly type: 'select-disc'; readonly disc: string | undefined };
 
 export type ShotKind = 'throw' | 'putt';
 
@@ -77,6 +78,8 @@ export const createRound = (
   status: 'playing',
   rng: createRng(seed),
   conditions,
+  // A thrower always has something in hand: the first disc in the bag.
+  ...(player.discs?.[0] ? { disc: player.discs[0].uid } : {}),
 });
 
 /** What the roll modifiers may look at beyond the player: the hole and the weather. */
@@ -97,7 +100,7 @@ type Plan =
   | { readonly kind: 'putt' }
   | { readonly kind: 'planned-putt'; readonly zone: BasketZone }
   | { readonly kind: 'prep'; readonly prep: PrepId }
-  | { readonly kind: 'select-disc'; readonly disc: DiscId | undefined };
+  | { readonly kind: 'select-disc'; readonly disc: string | undefined };
 
 const planAction = (state: RoundState, action: Action): Plan | Refusal => {
   const { hole, lie } = state;
@@ -127,7 +130,8 @@ const planAction = (state: RoundState, action: Action): Plan | Refusal => {
       return check.allowed ? { kind: 'planned-putt', zone: action.zone } : check;
     }
     case 'select-disc':
-      return action.disc === undefined || (state.player.discs ?? []).includes(action.disc)
+      return action.disc === undefined ||
+        (state.player.discs ?? []).some((owned) => owned.uid === action.disc)
         ? { kind: 'select-disc', disc: action.disc }
         : { allowed: false, why: 'That disc is not in your bag.' };
     case 'prep': {
@@ -200,6 +204,18 @@ export const previewLanding = (state: RoundState, action: Action): number | unde
  * How far the line bows sideways in metres (+ = right) because of a wind read, for drawing the aim line.
  * Zero without a read, or for a putt.
  */
+/**
+ * How far the disc in hand bows the line on its own, in metres (+ = right), for drawing the aim line:
+ * an overstable disc fades at the end, an understable one turns over, a stable one flies straight.
+ */
+export const previewDiscBow = (state: RoundState, action: Action): number => {
+  const plan = planFor(state, action);
+  const held = heldDisc(state.player, state.disc);
+  if (isRefusal(plan) || plan.kind !== 'throw' || !held) return 0;
+  const mirror = plan.style.kind === 'planned' && plan.style.throwType === 'forehand' ? -1 : 1;
+  return discBulge(held.flight) * mirror * distance2(state.lie, plan.target);
+};
+
 export const previewWindBow = (state: RoundState, action: Action): number => {
   const plan = planFor(state, action);
   if (isRefusal(plan) || plan.kind !== 'throw') return 0;
@@ -267,8 +283,42 @@ const afterPutt = (state: RoundState, putt: PuttResolution) => ({
   events: putt.events,
 });
 
+/**
+ * The throw wears the disc in hand: a little for every throw, more for a tree, much more for a hard landing
+ * (`throwWear`). The player in the new state carries the wear, and the app saves it back to the character.
+ */
+const wearHeldDisc = (
+  before: RoundState,
+  action: Action,
+  result: { readonly state: RoundState; readonly events: readonly ThrowEvent[] },
+): { readonly state: RoundState; readonly events: readonly ThrowEvent[] } => {
+  const held = heldDisc(before.player, before.disc);
+  if (!held || action.type === 'prep' || action.type === 'select-disc') return result;
+  const putting =
+    action.type === 'planned-putt' || (action.type === 'standard-shot' && shotKind(before) === 'putt');
+  const contacts = result.events.filter((event) => event.type === 'contact').length;
+  const wear = putting
+    ? { amount: discTuning.wearPerPutt + contacts * discTuning.wearPerContact, note: false }
+    : throwWear(before.hole, result.state.lie, contacts);
+  const note: readonly ThrowEvent[] = wear.note
+    ? [{ type: 'message', text: `That one scratched up the ${held.model.name}.` }]
+    : [];
+  return {
+    state: { ...result.state, player: wearDisc(result.state.player, before.disc, wear.amount) },
+    events: [...result.events, ...note],
+  };
+};
+
 /** The core step: `apply(state, action) -> { state, events }`. Never mutates `state`. */
 export const apply = (
+  state: RoundState,
+  action: Action,
+): { readonly state: RoundState; readonly events: readonly ThrowEvent[] } => {
+  const result = applyAction(state, action);
+  return result.state === state ? result : wearHeldDisc(state, action, result);
+};
+
+const applyAction = (
   state: RoundState,
   action: Action,
 ): { readonly state: RoundState; readonly events: readonly ThrowEvent[] } => {

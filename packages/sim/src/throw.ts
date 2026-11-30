@@ -7,6 +7,7 @@ import {
   type Vec2,
 } from '@dgrpg/course-format';
 import { DISC_REST_HEIGHT, RELEASE_HEIGHT } from './disc.ts';
+import { discBulge, heldDisc } from './discs.ts';
 import { chanceFrom, type Reason, type ThrowEvent } from './events.ts';
 import { type FlightLeg, flightPoint } from './flight.ts';
 import { add2, clamp, distance2, normalize2, rightOf, scale2, sub2, toVec2, toVec3 } from './geometry.ts';
@@ -317,7 +318,14 @@ export const resolveThrow = (
 
   const [chosenFade, r4] = fadeFor(style, r2);
   // A wind read bows the line into the crosswind, whatever else the throw does.
-  const fade = chosenFade + windReadFade(env.conditions, hole, lie, target, env.throwIndex, env.prep);
+  // The disc in hand bows the line on its own: a stable disc flies straight, an overstable one fades.
+  const held = heldDisc(player, env.disc);
+  const mirror = style.kind === 'planned' && style.throwType === 'forehand' ? -1 : 1;
+  const natural = held ? discBulge(held.flight) * mirror : 0;
+  const fade =
+    (held ? chosenFade * 0.25 : chosenFade) +
+    natural +
+    windReadFade(env.conditions, hole, lie, target, env.throwIndex, env.prep);
   const flown = distance2(lie, landing);
   const flight: FlightLeg = {
     from: toVec3(lie, elevationAt(hole, lie) + RELEASE_HEIGHT),

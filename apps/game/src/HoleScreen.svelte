@@ -15,9 +15,9 @@ import {
   checkAction,
   describeConditionsAt,
   describeDistance,
-  discById,
   discEffects,
   distanceToBasket,
+  heldDisc,
   holeResultLabel,
   lineBulge,
   lineLabels,
@@ -26,6 +26,7 @@ import {
   preps,
   previewChance,
   previewClock,
+  previewDiscBow,
   previewLanding,
   previewReasons,
   previewWindBow,
@@ -34,6 +35,7 @@ import {
   shotHeightLabels,
   shotHeights,
   shotKind,
+  stabilityWord,
   type ThrowEvent,
   type ThrowLine,
   type ThrowType,
@@ -168,6 +170,8 @@ const aimPoint = $derived(
 /** Planned Shots preview their line's curve; Standard Shots are drawn straight. */
 const aimFade = $derived(
   (planning && planned ? lineBulge(line, throwType) * distanceTo(planned.target) : 0) +
+    // The disc in hand bows the line on its own: overstable fades, understable turns over.
+    (action ? previewDiscBow(round, action) : 0) +
     // A wind read bows the line into the crosswind for whatever shot is picked.
     (action ? previewWindBow(round, action) : 0),
 );
@@ -212,7 +216,8 @@ $effect(() => {
     if (outside !== round.player || conditions !== round.conditions) {
       // A disc taken out of the bag cannot stay in hand.
       const { disc, ...rest } = round;
-      const kept = disc !== undefined && (outside.discs ?? []).includes(disc) ? { disc } : {};
+      const kept =
+        disc !== undefined && (outside.discs ?? []).some((owned) => owned.uid === disc) ? { disc } : {};
       round = { ...rest, ...kept, player: outside, conditions };
     }
   });
@@ -291,10 +296,16 @@ const onGroundClick = (point: Vec2) => {
 };
 
 /** The discs in the bag, and the one in hand. */
-const bag = $derived((round.player.discs ?? []).flatMap((id) => discById(id) ?? []));
+const bag = $derived(
+  (round.player.discs ?? []).flatMap((owned) => {
+    const held = heldDisc(round.player, owned.uid);
+    return held ? [held] : [];
+  }),
+);
 const inHand = $derived(round.disc);
-const pickDisc = (id: string) => {
-  const result = apply(round, { type: 'select-disc', disc: id === '' ? undefined : id });
+const inHeld = $derived(heldDisc(round.player, round.disc));
+const pickDisc = (uid: string) => {
+  const result = apply(round, { type: 'select-disc', disc: uid === '' ? undefined : uid });
   round = result.state;
 };
 
@@ -351,14 +362,15 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
     <label class="disc-pick">
       Disc
       <select value={inHand ?? ''} onchange={(event) => pickDisc(event.currentTarget.value)}>
-        <option value="">House disc (no effect)</option>
-        {#each bag as disc (disc.id)}
-          <option value={disc.id}>{disc.name} · {disc.type} · {disc.speed}/{disc.glide}/{disc.turn}/{disc.fade}</option>
+        {#each bag as held (held.owned.uid)}
+          <option value={held.owned.uid}>
+            {held.model.name} · {held.model.type} · {held.model.speed}/{held.model.glide}/{held.flight.turn}/{held.flight.fade} · {stabilityWord(held.flight)}
+          </option>
         {/each}
       </select>
     </label>
-    {#if inHand}
-      <p class="hint">{discEffects(inHand).join(' · ')}</p>
+    {#if inHeld}
+      <p class="hint">{discEffects(inHeld.model.id, inHeld.owned.wear).join(' · ')}</p>
     {/if}
   {/if}
 

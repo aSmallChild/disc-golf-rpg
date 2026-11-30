@@ -34,6 +34,41 @@ describe('save file', () => {
     expect(bad.ok ? [] : bad.errors.join(' ')).toContain('characters[0].character.name');
   });
 
+  it('gives a character with no bag the old disc every new one finds, and keeps a real bag', () => {
+    const { discs: _bag, ...oldCharacter } = newCharacter('old', 'Old');
+    const noBag = deserialise(
+      JSON.stringify({ saveVersion: 1, characters: [{ character: oldCharacter, stats: {}, loadouts: [] }] }),
+    );
+    expect(noBag.ok && noBag.value.characters[0]?.character.discs).toEqual([
+      { uid: 'unmarked-mid-1', model: 'unmarked-mid', wear: 0 },
+    ]);
+    const worn = { uid: 'dash-1', model: 'dash', wear: 12.5 };
+    const kept = deserialise(
+      JSON.stringify({
+        saveVersion: 1,
+        characters: [{ character: { ...oldCharacter, discs: [worn] }, stats: {}, loadouts: [] }],
+      }),
+    );
+    expect(kept.ok && kept.value.characters[0]?.character.discs).toEqual([worn]);
+  });
+
+  it('turns discs saved as plain ids into unworn discs, one per id', () => {
+    const { discs: _bag, ...oldCharacter } = newCharacter('old', 'Old');
+    const migrated = deserialise(
+      JSON.stringify({
+        saveVersion: 1,
+        characters: [
+          { character: { ...oldCharacter, discs: ['dash', 'dash', 'faith'] }, stats: {}, loadouts: [] },
+        ],
+      }),
+    );
+    expect(migrated.ok && migrated.value.characters[0]?.character.discs?.map((disc) => disc.uid)).toEqual([
+      'dash-1',
+      'dash-2',
+      'faith-1',
+    ]);
+  });
+
   it('refuses a future version and says so', () => {
     const result = deserialise(JSON.stringify({ saveVersion: SAVE_VERSION + 1, characters: [] }));
     expect(result.ok ? '' : result.errors.join(' ')).toContain('newer than this game');

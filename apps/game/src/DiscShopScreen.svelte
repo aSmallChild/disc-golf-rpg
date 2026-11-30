@@ -1,5 +1,5 @@
 <script lang="ts">
-import { buyDisc, discPriceFor, discSellValue, isDenied, ownsDisc, sellDisc } from '@dgrpg/career';
+import { buyDisc, copiesOf, discPriceFor, discSellValue, discsOf, isDenied, sellDisc } from '@dgrpg/career';
 import { findSave, updateCharacterOf } from '@dgrpg/save';
 import { Tween } from 'svelte/motion';
 import { fly } from 'svelte/transition';
@@ -7,12 +7,16 @@ import { goBack } from './nav-store.svelte.ts';
 import { profile, updateSave } from './profile.svelte.ts';
 import ScreenFrame from './ScreenFrame.svelte';
 import {
+  beatIn,
   brands,
   carriedWeight,
   carryCapacity,
   type Disc,
+  discById,
   discCatalogue,
   discEffects,
+  flightOf,
+  stabilityWord,
 } from './sim-adapter.ts';
 
 const { characterId }: { characterId: string } = $props();
@@ -43,9 +47,11 @@ const settle = (id: string, result: ReturnType<typeof buyDisc>) => {
 const onBuy = (id: string) => {
   if (character) settle(id, buyDisc(character, id));
 };
-const onSell = (id: string) => {
-  if (character) settle(id, sellDisc(character, id));
+const onSell = (uid: string) => {
+  if (character) settle(uid, sellDisc(character, uid));
 };
+
+const bag = $derived(character ? discsOf(character) : []);
 
 const flight = (disc: Disc) => `${disc.speed} / ${disc.glide} / ${disc.turn} / ${disc.fade}`;
 const toneNote: Record<Disc['tone'], string> = {
@@ -70,8 +76,31 @@ const toneNote: Record<Disc['tone'], string> = {
 
   {#if character}
     <p class="muted bag">
-      In your bag: {character.discs?.length ?? 0} · carrying {carried.toFixed(1)} of {capacity} kg
+      In your bag: {bag.length} · carrying {carried.toFixed(1)} of {capacity} kg
     </p>
+
+    {#if bag.length > 0}
+      <section class="brand">
+        <header><h2>Your bag</h2></header>
+        <p class="muted">Discs wear with every throw and a hard landing wears them more. A beaten-in disc turns over more and fades less.</p>
+        <ul class="rows">
+          {#each bag as owned (owned.uid)}
+            {@const model = discById(owned.model)}
+            {#if model}
+              <li class="card row" class:flash={flashId === owned.uid}>
+                <strong class="name">{model.name}</strong>
+                <span class="slot">{model.type}</span>
+                <span class="muted">
+                  {stabilityWord(flightOf(model, owned.wear))} · beaten in {Math.round(beatIn(owned.wear) * 100)}%
+                </span>
+                <span class="grow"></span>
+                <button type="button" class="btn" onclick={() => onSell(owned.uid)}>Sell ${discSellValue(owned)}</button>
+              </li>
+            {/if}
+          {/each}
+        </ul>
+      </section>
+    {/if}
 
     {#each brands as brand (brand.id)}
       <section class="brand">
@@ -84,7 +113,7 @@ const toneNote: Record<Disc['tone'], string> = {
         <ul class="grid">
           {#each discCatalogue.filter((disc) => disc.brand === brand.id) as disc (disc.id)}
             {@const price = discPriceFor(character, disc)}
-            {@const owned = ownsDisc(character, disc.id)}
+            {@const copies = copiesOf(character, disc.id)}
             <li class="card item" class:flash={flashId === disc.id} in:fly={{ y: 8, duration: 200 }}>
               <div class="top">
                 <span class="slot">{disc.type}</span>
@@ -97,20 +126,15 @@ const toneNote: Record<Disc['tone'], string> = {
                   <li>{line}</li>
                 {/each}
               </ul>
-              {#if owned}
-                <button type="button" class="btn" onclick={() => onSell(disc.id)}>
-                  In your bag · sell ${discSellValue(disc)}
-                </button>
-              {:else}
-                <button
-                  type="button"
-                  class="btn primary"
-                  disabled={character.money < price}
-                  onclick={() => onBuy(disc.id)}
-                >
-                  {character.money >= price ? `Buy $${price}` : `$${price} (short by $${price - character.money})`}
-                </button>
-              {/if}
+              <button
+                type="button"
+                class="btn primary"
+                disabled={character.money < price}
+                onclick={() => onBuy(disc.id)}
+              >
+                {character.money >= price ? `Buy $${price}` : `$${price} (short by $${price - character.money})`}
+                {#if copies > 0}<small>· you have {copies}</small>{/if}
+              </button>
             </li>
           {/each}
         </ul>
@@ -246,6 +270,22 @@ const toneNote: Record<Disc['tone'], string> = {
   .effects li {
     padding-left: 0.6rem;
     border-left: 2px solid var(--ui-good);
+  }
+
+  .rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .grow {
+    flex: 1;
   }
 
   .flash {

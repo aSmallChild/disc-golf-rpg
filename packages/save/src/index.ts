@@ -6,7 +6,7 @@
 import type { Career, GameProgress, NamedLoadout, StatsState } from '@dgrpg/career';
 import { emptyStats } from '@dgrpg/career';
 import { fail, ok, type Result } from '@dgrpg/course-format';
-import type { Character } from '@dgrpg/sim';
+import { type Character, normaliseDiscs, starterDiscs } from '@dgrpg/sim';
 
 export const SAVE_VERSION = 1;
 
@@ -87,6 +87,15 @@ const checkCharacter = (value: unknown, index: number): readonly string[] => {
   return problems.filter((problem) => problem !== '');
 };
 
+/**
+ * Discs were plain ids before they could wear, and characters before discs have none. Plain ids become unworn
+ * discs, and a character with no bag at all gets the old stable midrange every new character finds.
+ */
+const withDiscs = (character: Character): Character => ({
+  ...character,
+  discs: character.discs === undefined ? starterDiscs : normaliseDiscs(character.discs),
+});
+
 export const deserialise = (text: string): Result<SaveFile> => {
   let parsed: unknown;
   try {
@@ -103,6 +112,7 @@ export const deserialise = (text: string): Result<SaveFile> => {
   const characters = (raw.characters as readonly Raw[]).map(
     (entry): CharacterSave => ({
       ...(entry as unknown as CharacterSave),
+      character: withDiscs((entry as unknown as CharacterSave).character),
       // Fields added after a save was written fall back to empty.
       stats: isRecord(entry.stats) ? { ...emptyStats, ...(entry.stats as Partial<StatsState>) } : emptyStats,
       loadouts: Array.isArray(entry.loadouts) ? (entry.loadouts as readonly NamedLoadout[]) : [],

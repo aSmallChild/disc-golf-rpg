@@ -1,4 +1,5 @@
 import { beginnerCharacter, playerFromCharacter, testerCharacter } from './character-player.ts';
+import type { OwnedDisc } from './discs.ts';
 import type { Modifier } from './modifiers.ts';
 import type { TrainingKey } from './training.ts';
 
@@ -41,7 +42,7 @@ export type Player = {
   /** Which heights a Planned Shot can use. Normal is always there. */
   readonly shotHeights: readonly ShotHeight[];
   /** Discs in the bag, by id (`discs.ts`). */
-  readonly discs?: readonly string[];
+  readonly discs?: readonly OwnedDisc[];
   /** Ids of the gear worn, so pre-shot actions know what is on hand (`prep.ts`). */
   readonly carrying?: readonly string[];
   /** What is mastered, out of what is learned: gives a bonus instead of just no penalty (`training.ts`). */

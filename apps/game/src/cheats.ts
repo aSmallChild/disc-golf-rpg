@@ -10,6 +10,7 @@ import {
   type Character,
   type Conditions,
   catalogue,
+  nextUid,
   skillTree,
 } from './sim-adapter.ts';
 
@@ -69,14 +70,18 @@ export const withEverySkill = (character: Character): Character => ({
 export const withNoSkills = (character: Character): Character => ({ ...character, skills: [] });
 
 /** Puts a disc in the bag for free, or takes it out. Ignores what can be carried. */
-export const withDisc = (character: Character, discId: string, inBag: boolean): Character => {
+export const withDisc = (character: Character, model: string, inBag: boolean): Character => {
   const held = character.discs ?? [];
-  if (inBag) return held.includes(discId) ? character : { ...character, discs: [...held, discId] };
-  return { ...character, discs: held.filter((id) => id !== discId) };
+  if (inBag) {
+    return held.some((disc) => disc.model === model)
+      ? character
+      : { ...character, discs: [...held, { uid: nextUid(held, model), model, wear: 0 }] };
+  }
+  return { ...character, discs: held.filter((disc) => disc.model !== model) };
 };
 
-export const holdsDisc = (character: Character, discId: string): boolean =>
-  character.discs?.includes(discId) ?? false;
+export const holdsDisc = (character: Character, model: string): boolean =>
+  (character.discs ?? []).some((disc) => disc.model === model);
 
 export type WeatherPatch = {
   readonly rain?: 0 | 1 | 2;

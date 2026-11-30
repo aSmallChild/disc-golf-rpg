@@ -3,11 +3,12 @@ import { elevationAt } from '@dgrpg/course-format';
 import { type Perception, perceptionOf } from './attributes.ts';
 import type { Character } from './character.ts';
 import { type Conditions, calmDay, type TimeOfDay } from './conditions.ts';
+import { heldDisc, stabilityOf } from './discs.ts';
 import { clamp, length2, normalize2, rightOf, sub2 } from './geometry.ts';
 import { type Modifier, type ModifierSource, modifier } from './modifiers.ts';
 import { hasPrep, type PrepId, perceptionWith } from './prep.ts';
 import { createRng, nextInt, nextRange, type Rng } from './rng.ts';
-import { weatherTuning as tune } from './tuning.ts';
+import { discTuning, weatherTuning as tune } from './tuning.ts';
 
 /**
  * Weather v1 (`ideas/weather.md`). Everything here is pure and seeded. Effect sizes are *(suggestion)*
@@ -146,6 +147,21 @@ export const windModifiers: ModifierSource = (ctx) => {
           -head * tune.headwindRange,
         ),
       );
+      // The disc in hand copes with it or does not: an overstable one holds its line, an understable one turns over.
+      const held = heldDisc(ctx.player, ctx.env.disc);
+      const stability = held ? stabilityOf(held.flight) : 0;
+      const holds = Math.round(stability * head * discTuning.stabilityPerHeadwind);
+      if (held && holds !== 0) {
+        mods.push(
+          modifier(
+            'release',
+            'chance',
+            'disc:stability',
+            `${held.model.name} in the headwind (${stability > 0 ? 'holds its line' : 'turns over'})`,
+            holds,
+          ),
+        );
+      }
     } else if (along >= tune.windMention) {
       mods.push(
         modifier(

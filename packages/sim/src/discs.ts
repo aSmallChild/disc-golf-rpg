@@ -1,7 +1,9 @@
+import { type Hole, type Surface, surfaceDiscWear } from '@dgrpg/course-format';
 import type { Character } from './character.ts';
 import { type ConditionTest, conditionHolds, describeTest } from './conditions.ts';
 import type { ItemHook } from './gear.ts';
 import type { Modifier, ModifierKind, RollContext, RollKind } from './modifiers.ts';
+import type { Player } from './player.ts';
 import { STARTING_SKILL, discTuning as tune } from './tuning.ts';
 
 /**
@@ -19,6 +21,18 @@ import { STARTING_SKILL, discTuning as tune } from './tuning.ts';
 export type DiscId = string;
 export type DiscType = 'putter' | 'midrange' | 'driver';
 export type NameTone = 'neutral' | 'vice' | 'virtue' | 'science';
+
+/**
+ * A disc in a bag. Duplicates of a model are separate discs, each with its own `wear`, so one can be
+ * beaten in while another is new (`ideas/disc-durability.md`).
+ */
+export type OwnedDisc = {
+  /** Unique in the bag: `dash-1`. This is what a round holds in hand. */
+  readonly uid: string;
+  readonly model: DiscId;
+  /** Wear points. See `beatIn`: a disc changes slowly, and gets more understable. */
+  readonly wear: number;
+};
 
 export type Brand = {
   readonly id: string;
@@ -183,10 +197,32 @@ export const discCatalogue: readonly Disc[] = [
   disc('envy', 'Envy', 'axiomatic', 'putter', [2, 3, 0, 1], 'vice'),
 ];
 
-export const discById = (id: DiscId | undefined): Disc | undefined =>
-  id === undefined ? undefined : discCatalogue.find((candidate) => candidate.id === id);
+/** The disc a character finds, outside any gameplay: a stable mid with no phone number on the back. */
+const starterModel: Disc = disc('unmarked-mid', 'Unmarked midrange', 'unmarked', 'midrange', [5, 4, 0, 2]);
 
-export const brandById = (id: string): Brand | undefined => brands.find((brand) => brand.id === id);
+/** Not sold: it has no brand, so it has no theme. */
+export const unmarkedBrand: Brand = {
+  id: 'unmarked',
+  name: 'No name',
+  pun: '',
+  theme: 'Found',
+  blurb: 'No brand and no phone number on the back. Somebody lost it years ago, and it still flies straight.',
+  hooks: [],
+  premium: 0,
+};
+
+/** What a new character starts with: one old disc, already in the bag. */
+export const starterDiscs: readonly OwnedDisc[] = [{ uid: 'unmarked-mid-1', model: 'unmarked-mid', wear: 0 }];
+
+export const discById = (id: DiscId | undefined): Disc | undefined =>
+  id === undefined
+    ? undefined
+    : id === starterModel.id
+      ? starterModel
+      : discCatalogue.find((candidate) => candidate.id === id);
+
+export const brandById = (id: string): Brand | undefined =>
+  id === unmarkedBrand.id ? unmarkedBrand : brands.find((brand) => brand.id === id);
 
 export const brandOf = (candidate: Disc): Brand | undefined => brandById(candidate.brand);
 
@@ -201,6 +237,127 @@ export const discPrice = (candidate: Disc): number =>
 export const discCount = (character: Character): number => character.discs?.length ?? 0;
 
 export const discWeight = (character: Character): number => discCount(character) * DISC_WEIGHT;
+
+/** A uid not yet used in the bag: `dash-1`, `dash-2`, ... */
+export const nextUid = (owned: readonly OwnedDisc[], model: DiscId): string => {
+  const taken = new Set(owned.map((disc) => disc.uid));
+  const free = (n: number): string => (taken.has(`${model}-${n}`) ? free(n + 1) : `${model}-${n}`);
+  return free(1);
+};
+
+/**
+ * Discs from an older save were plain ids. They become unworn discs of that model, so nothing is lost.
+ * Anything that is neither is dropped.
+ */
+export const normaliseDiscs = (raw: unknown): readonly OwnedDisc[] => {
+  // A list built up inside one function: each plain id needs to see the uids already given out.
+  const owned: OwnedDisc[] = [];
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    if (typeof entry === 'string') {
+      owned.push({ uid: nextUid(owned, entry), model: entry, wear: 0 });
+    } else if (
+      typeof entry === 'object' &&
+      entry !== null &&
+      typeof (entry as OwnedDisc).uid === 'string' &&
+      typeof (entry as OwnedDisc).model === 'string'
+    ) {
+      const { uid, model, wear } = entry as OwnedDisc;
+      owned.push({ uid, model, wear: typeof wear === 'number' && wear >= 0 ? wear : 0 });
+    }
+  }
+  return owned;
+};
+
+/**
+ * How beaten in a disc is, 0 (new) up to 1: a curve that moves quickly at first and then slows, so a
+ * disc lasts a long time and changes slowly (`ideas/disc-durability.md`).
+ */
+export const beatIn = (wear: number): number => 1 - Math.exp(-Math.max(0, wear) / tune.wearScale);
+
+export type Flight = {
+  readonly speed: number;
+  readonly glide: number;
+  readonly turn: number;
+  readonly fade: number;
+};
+
+/** What a disc is worth next to a new one: a beaten-in disc sells for less. */
+export const wornPriceFactor = (wear: number): number => 1 - beatIn(wear) * tune.wornSellPenalty;
+
+/** The flight numbers today: a worn disc turns more and fades less, so it grows understable. */
+export const flightOf = (model: Disc, wear: number): Flight => {
+  const worn = beatIn(wear);
+  return {
+    speed: model.speed,
+    glide: model.glide,
+    turn: Math.round((model.turn - worn * tune.turnLoss) * 10) / 10,
+    fade: Math.max(0, Math.round((model.fade - worn * tune.fadeLoss) * 10) / 10),
+  };
+};
+
+/**
+ * Stability: 0 for a stable disc, above for overstable (it fades hard), below for understable (it turns over).
+ * Turn is zero or negative, fade is zero or positive.
+ */
+export const stabilityOf = (flight: Flight): number => flight.turn + flight.fade - tune.stableNet;
+
+/** How far a disc bows sideways on its own, as a fraction of the throw (+ = right of the throw, backhand). */
+export const discBulge = (flight: Flight): number => stabilityOf(flight) * tune.bulgePerStability;
+
+export const stabilityWord = (flight: Flight): string => {
+  const stability = stabilityOf(flight);
+  return stability > 1.5
+    ? 'overstable'
+    : stability > 0.5
+      ? 'a little overstable'
+      : stability >= -0.5
+        ? 'stable'
+        : stability >= -1.5
+          ? 'a little understable'
+          : 'understable';
+};
+
+export type HeldDisc = { readonly owned: OwnedDisc; readonly model: Disc; readonly flight: Flight };
+
+/** The disc in hand, as the player's bag has it right now. */
+export const heldDisc = (player: Pick<Player, 'discs'>, uid: string | undefined): HeldDisc | undefined => {
+  const owned = uid === undefined ? undefined : player.discs?.find((candidate) => candidate.uid === uid);
+  const model = owned ? discById(owned.model) : undefined;
+  return owned && model ? { owned, model, flight: flightOf(model, owned.wear) } : undefined;
+};
+
+/** A copy of the player with the disc worn by `amount`. */
+export const wearDisc = (player: Player, uid: string | undefined, amount: number): Player =>
+  uid === undefined || amount <= 0
+    ? player
+    : {
+        ...player,
+        discs: (player.discs ?? []).map((disc) =>
+          disc.uid === uid ? { ...disc, wear: disc.wear + amount } : disc,
+        ),
+      };
+
+/** The surface under a point, from the hole's surface grid. */
+export const surfaceAt = (hole: Hole, [x, z]: readonly [number, number]): Surface => {
+  const { columns, rows, cellSize, values } = hole.surface;
+  const column = Math.min(columns - 1, Math.max(0, Math.round(x / cellSize)));
+  const row = Math.min(rows - 1, Math.max(0, Math.round(z / cellSize)));
+  return values[row * columns + column] ?? 'fairway';
+};
+
+/**
+ * What one throw does to the disc (`ideas/disc-durability.md`): every throw a little, each tree it hit
+ * more, and a hard landing (road, gravel) a lot. The note is for the log when the loss was unusually large.
+ */
+export const throwWear = (
+  hole: Hole,
+  landing: readonly [number, number],
+  contacts: number,
+): { readonly amount: number; readonly note: boolean } => {
+  const ground = surfaceDiscWear[surfaceAt(hole, landing)] * tune.wearPerGroundHardness;
+  const amount = tune.wearPerThrow + contacts * tune.wearPerContact + ground;
+  return { amount, note: ground >= tune.noteWear || contacts >= 2 };
+};
 
 const skillLevel = (context: RollContext, skill: NonNullable<ItemHook['skill']>): number =>
   skill === 'luck' ? context.player.luck : context.player.skills[skill];
@@ -222,12 +379,13 @@ const hookModifier = (context: RollContext, candidate: Disc, brand: Brand, hook:
 };
 
 /**
- * What the selected disc does to this roll. Called by `characterSource`, so every roll that reads the
- * character reads the disc too. No disc selected (the house disc) changes nothing.
+ * What the disc in hand does to this roll. Called by `characterSource`, so every roll that reads the
+ * character reads the disc too. No disc in hand (the house disc) changes nothing.
  */
 export const discModifiers = (context: RollContext): readonly Modifier[] => {
-  const picked = discById(context.env.disc);
-  if (!picked) return [];
+  const held = heldDisc(context.player, context.env.disc);
+  if (!held) return [];
+  const picked = held.model;
   const brand = brandOf(picked);
   const own = (roll: RollKind, kind: ModifierKind, label: string, value: number): Modifier => ({
     roll,
@@ -286,13 +444,15 @@ const hookLine = (hook: ItemHook): string => {
   return `${what}${when} (${hook.label})${fade}`;
 };
 
-/** Tooltip lines from the data, so the text cannot drift from the rules. */
-export const discEffects = (id: DiscId): readonly string[] => {
+/** Tooltip lines for a model, from the data, so the text cannot drift from the rules. */
+export const discEffects = (id: DiscId, wear = 0): readonly string[] => {
   const picked = discById(id);
   const brand = picked ? brandOf(picked) : undefined;
   if (!picked || !brand) return [];
   const range = (picked.speed - tune.baseSpeed) * tune.rangePerSpeed;
+  const flight = flightOf(picked, wear);
   return [
+    `Flies ${stabilityWord(flight)} (turn ${flight.turn}, fade ${flight.fade})${wear > 0 ? `, beaten in ${Math.round(beatIn(wear) * 100)}%` : ''}`,
     `${signed(range)}% range for speed ${picked.speed}${picked.speed > tune.comfortSpeed ? ', and harder to control while your driving is above par' : ''}`,
     ...(picked.type === 'putter' ? [`${signed(tune.putterPutt)} chance on putts (putter grip)`] : []),
     ...(picked.type === 'driver'

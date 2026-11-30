@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character.ts';
 import { beginnerCharacter, playerFromCharacter } from './character-player.ts';
+import { starterDiscs } from './discs.ts';
 import {
   characterSource,
   collectModifiers,
@@ -58,6 +59,7 @@ describe('playerFromCharacter', () => {
       shotHeights: ['normal'],
       mastered: [],
       carrying: [],
+      discs: starterDiscs,
       perception: 0,
       rules: [],
     });

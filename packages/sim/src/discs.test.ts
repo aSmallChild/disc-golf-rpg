@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { newCharacter } from './character.ts';
 import { beginnerCharacter, playerFromCharacter } from './character-player.ts';
 import { type Conditions, calmDay } from './conditions.ts';
 import {
+  beatIn,
   brandById,
   brands,
   DISC_WEIGHT,
@@ -9,44 +11,75 @@ import {
   discEffects,
   discPrice,
   discWeight,
+  flightOf,
+  heldDisc,
+  nextUid,
+  normaliseDiscs,
+  type OwnedDisc,
+  stabilityOf,
+  stabilityWord,
+  starterDiscs,
 } from './discs.ts';
 import { carriedWeight } from './gear.ts';
 import type { Player } from './player.ts';
-import { type Action, apply, checkAction, createRound, previewChance, previewReasons } from './round.ts';
+import {
+  type Action,
+  apply,
+  checkAction,
+  createRound,
+  previewChance,
+  previewDiscBow,
+  previewReasons,
+  type RoundState,
+} from './round.ts';
 import { flatHole } from './test-hole.ts';
 import { rangeFor } from './throw.ts';
 
-const everyDisc = discCatalogue.map((disc) => disc.id);
-const bagged = (skills: Player['skills'] = { driving: 2, putting: 2 }): Player => ({
-  ...playerFromCharacter({ ...beginnerCharacter, discs: everyDisc }),
+const owned = (...models: readonly string[]): readonly OwnedDisc[] =>
+  models.map((model) => ({ uid: `${model}-1`, model, wear: 0 }));
+const everyModel = discCatalogue.map((disc) => disc.id);
+
+const bagged = (
+  skills: Player['skills'] = { driving: 2, putting: 2 },
+  discs = owned(...everyModel),
+): Player => ({
+  ...playerFromCharacter(beginnerCharacter),
+  discs,
   skills,
   perception: 2,
 });
 
 const throwAt: Action = { type: 'standard-shot', target: [30, 90] };
-const puttAt: Action = { type: 'standard-shot', target: [30, 25] };
-const pick = (disc: string | undefined): Action => ({ type: 'select-disc', disc });
+const puttAt: Action = { type: 'standard-shot', target: [30, 20] };
+const pick = (model: string | undefined): Action => ({
+  type: 'select-disc',
+  disc: model === undefined ? undefined : `${model}-1`,
+});
 
-const stateWith = (disc: string | undefined, player: Player = bagged(), conditions: Conditions = calmDay) => {
+const stateWith = (
+  model: string | undefined,
+  player: Player = bagged(),
+  conditions: Conditions = calmDay,
+): RoundState => {
   const round = createRound(flatHole(), player, 1, conditions);
-  return disc === undefined ? round : apply(round, pick(disc)).state;
+  return apply(round, pick(model)).state;
 };
 
-const chanceWith = (disc: string | undefined, player?: Player, conditions?: Conditions, action = throwAt) =>
-  previewChance(stateWith(disc, player, conditions), action) ?? 0;
+const chanceWith = (model: string | undefined, player?: Player, conditions?: Conditions, action = throwAt) =>
+  previewChance(stateWith(model, player, conditions), action) ?? 0;
 
-const labelsWith = (disc: string, conditions: Conditions = calmDay, action = throwAt) =>
-  previewReasons(stateWith(disc, bagged(), conditions), action).map((reason) => reason.source);
+const labelsWith = (model: string, conditions: Conditions = calmDay, action = throwAt) =>
+  previewReasons(stateWith(model, bagged(), conditions), action).map((reason) => reason.source);
 
 describe('the catalogue', () => {
   it('has unique discs, each from a real brand, with sensible flight numbers', () => {
-    expect(new Set(everyDisc).size).toBe(everyDisc.length);
+    expect(new Set(everyModel).size).toBe(everyModel.length);
     for (const disc of discCatalogue) {
       expect(brandById(disc.brand)).toBeDefined();
       expect(disc.speed).toBeGreaterThanOrEqual(1);
       expect(disc.speed).toBeLessThanOrEqual(14);
       expect(discPrice(disc)).toBeGreaterThan(0);
-      expect(discEffects(disc.id).length).toBeGreaterThanOrEqual(2);
+      expect(discEffects(disc.id).length).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -72,36 +105,81 @@ describe('the catalogue', () => {
     );
   });
 
-  it('weighs on the carry limit', () => {
-    const owner = { ...beginnerCharacter, discs: ['faith', 'dash'] };
-    expect(discWeight(owner)).toBeCloseTo(2 * DISC_WEIGHT);
-    expect(carriedWeight(owner)).toBeCloseTo(carriedWeight(beginnerCharacter) + 2 * DISC_WEIGHT);
+  it('weighs on the carry limit, each copy separately', () => {
+    const holder = { ...beginnerCharacter, discs: owned('faith', 'dash') };
+    expect(discWeight(holder)).toBeCloseTo(2 * DISC_WEIGHT);
+    expect(carriedWeight(holder)).toBeGreaterThan(carriedWeight({ ...beginnerCharacter, discs: [] }));
+  });
+});
+
+describe('the first disc', () => {
+  it('every new character finds an old stable midrange with no brand', () => {
+    const fresh = newCharacter('c', 'Fresh');
+    expect(fresh.discs).toEqual(starterDiscs);
+    const [starter] = starterDiscs;
+    const held = starter ? heldDisc({ discs: starterDiscs }, starter.uid) : undefined;
+    expect(held?.model.name).toBe('Unmarked midrange');
+    expect(held?.model.type).toBe('midrange');
+    expect(held ? stabilityWord(held.flight) : '').toBe('stable');
+  });
+
+  it('is in hand from the first throw, and changes no chance: it is the baseline', () => {
+    const withStarter = createRound(flatHole(), playerFromCharacter(beginnerCharacter), 1);
+    expect(withStarter.disc).toBe('unmarked-mid-1');
+    const bare = createRound(flatHole(), { ...playerFromCharacter(beginnerCharacter), discs: [] }, 1);
+    expect(previewChance(withStarter, throwAt)).toBe(previewChance(bare, throwAt));
+    expect(previewReasons(withStarter, throwAt)).toEqual(previewReasons(bare, throwAt));
+    const near = { lie: [30, 26] as const };
+    expect(previewChance({ ...withStarter, ...near }, puttAt)).toBe(
+      previewChance({ ...bare, ...near }, puttAt),
+    );
   });
 });
 
 describe('selecting a disc', () => {
   it('only takes discs from the bag, for free, and keeps the choice between throws', () => {
     const round = createRound(flatHole(), bagged(), 1);
-    expect(checkAction(round, pick('no-such-disc'))).toMatchObject({ allowed: false });
-    const bare = createRound(flatHole(), playerFromCharacter(beginnerCharacter), 1);
-    expect(checkAction(bare, pick('dash'))).toMatchObject({ allowed: false });
+    expect(checkAction(round, { type: 'select-disc', disc: 'no-such-disc' })).toMatchObject({
+      allowed: false,
+    });
     const chosen = apply(round, pick('dash')).state;
-    expect(chosen.disc).toBe('dash');
-    expect(apply(chosen, throwAt).state.disc).toBe('dash');
+    expect(chosen.disc).toBe('dash-1');
+    expect(apply(chosen, throwAt).state.disc).toBe('dash-1');
     expect(apply(chosen, pick(undefined)).state.disc).toBeUndefined();
+  });
+
+  it('holds two copies of one model as separate discs', () => {
+    expect(nextUid(owned('dash'), 'dash')).toBe('dash-2');
+    const twins: readonly OwnedDisc[] = [
+      { uid: 'dash-1', model: 'dash', wear: 80 },
+      { uid: 'dash-2', model: 'dash', wear: 0 },
+    ];
+    const player = bagged(undefined, twins);
+    const round = createRound(flatHole(), player, 1);
+    expect(heldDisc(player, 'dash-1')?.flight.turn).toBeLessThan(
+      heldDisc(player, 'dash-2')?.flight.turn ?? 0,
+    );
+    expect(apply(round, { type: 'select-disc', disc: 'dash-2' }).state.disc).toBe('dash-2');
+  });
+
+  it('reads a bag from an older save, where discs were plain ids', () => {
+    const migrated = normaliseDiscs(['dash', 'dash', { uid: 'x-1', model: 'faith', wear: 3 }, 7, null]);
+    expect(migrated.map((disc) => disc.uid)).toEqual(['dash-1', 'dash-2', 'x-1']);
+    expect(migrated[2]?.wear).toBe(3);
+    expect(normaliseDiscs(undefined)).toEqual([]);
   });
 });
 
 describe('what a disc does', () => {
-  it('changes nothing with the house disc', () => {
-    const house = previewReasons(stateWith(undefined), throwAt);
-    expect(house.some((reason) => reason.source.startsWith('Dash'))).toBe(false);
-  });
-
   it('speed buys range: drivers reach further, putters less', () => {
-    const range = (disc: string) => {
-      const state = stateWith(disc);
-      return rangeFor(state.player, { kind: 'standard' }, { disc }, { lie: state.lie, target: [30, 90] });
+    const range = (model: string) => {
+      const player = bagged();
+      return rangeFor(
+        player,
+        { kind: 'standard' },
+        { disc: `${model}-1` },
+        { lie: [30, 150], target: [30, 90] },
+      );
     };
     expect(range('wraith')).toBeGreaterThan(range('dash'));
     expect(range('dash')).toBeGreaterThan(range('rookie'));
@@ -109,26 +187,20 @@ describe('what a disc does', () => {
   });
 
   it('fast discs cost control while your driving is above par, and nothing at par', () => {
-    const poorSource = (disc: string) =>
-      labelsWith(disc).find((name) => name.includes('too fast for your arm'));
-    expect(poorSource('destroyer')).toBeDefined();
-    expect(poorSource('rookie')).toBeUndefined();
-    const par = bagged({ driving: 0, putting: 2 });
-    const reasonsAtPar = previewReasons(stateWith('destroyer', par), throwAt).map((reason) => reason.source);
-    expect(reasonsAtPar.some((name) => name.includes('too fast'))).toBe(false);
-    // Speed 12 at +2 driving: 6 over the comfort speed x 2 strokes x 1.5.
-    const poor = chanceWith('destroyer', bagged({ driving: 2, putting: 2 }));
-    const sure = chanceWith('destroyer', bagged({ driving: 0, putting: 2 }));
-    expect(sure - poor).toBeGreaterThan(0);
+    const lines = (skills: Player['skills']) =>
+      previewReasons(stateWith('destroyer', bagged(skills)), throwAt).map((reason) => reason.source);
+    expect(lines({ driving: 2, putting: 2 }).some((name) => name.includes('too fast'))).toBe(true);
+    expect(lines({ driving: 0, putting: 2 }).some((name) => name.includes('too fast'))).toBe(false);
+    expect(chanceWith('destroyer', bagged({ driving: 0, putting: 2 }))).toBeGreaterThan(
+      chanceWith('destroyer', bagged({ driving: 2, putting: 2 })),
+    );
   });
 
   it('a putter putts better than a midrange, and a driver worse', () => {
-    const putt = (disc: string) => chanceWith(disc, bagged(), calmDay, puttAt) - 0;
-    const nearBasket = (disc: string) => {
-      const round = { ...stateWith(disc), lie: [30, 26] as const };
+    const nearBasket = (model: string) => {
+      const round = { ...stateWith(model), lie: [30, 26] as const };
       return previewChance(round, { type: 'standard-shot', target: [30, 20] }) ?? 0;
     };
-    expect(putt('dash')).toBeGreaterThanOrEqual(0);
     expect(nearBasket('rookie')).toBeGreaterThan(nearBasket('dash'));
     expect(nearBasket('dash')).toBeGreaterThan(nearBasket('boomstick'));
   });
@@ -139,8 +211,8 @@ describe('brand themes', () => {
   const windy: Conditions = { ...calmDay, wind: { dir: Math.PI / 2, speed: 8 } };
   const hot: Conditions = { ...calmDay, temperature: 30 };
   const night: Conditions = { ...calmDay, timeOfDay: 'night' };
-  const lineOf = (disc: string, conditions: Conditions, text: string) =>
-    labelsWith(disc, conditions).some((name) => name.includes(text));
+  const lineOf = (model: string, conditions: Conditions, text: string) =>
+    labelsWith(model, conditions).some((name) => name.includes(text));
 
   it('Discrift is tacky in the wet and sticky when hot, and plain otherwise', () => {
     expect(lineOf('mudslinger', rain, 'tacky in the wet')).toBe(true);
@@ -159,20 +231,14 @@ describe('brand themes', () => {
   });
 
   it('Nova helps a beginner a lot and a better player less', () => {
-    const beginnerGain =
-      chanceWith('pilot', bagged({ driving: 2, putting: 2 })) -
-      chanceWith('dash', bagged({ driving: 2, putting: 2 }));
-    const goodGain =
-      chanceWith('pilot', bagged({ driving: 0, putting: 2 })) -
-      chanceWith('dash', bagged({ driving: 0, putting: 2 }));
-    expect(beginnerGain).toBeGreaterThan(goodGain);
+    const gain = (skills: Player['skills']) =>
+      chanceWith('pilot', bagged(skills)) - chanceWith('dash', bagged(skills));
+    expect(gain({ driving: 2, putting: 2 })).toBeGreaterThan(gain({ driving: 0, putting: 2 }));
   });
 
-  it('Dynamite goes further and wilder', () => {
-    const state = stateWith('boomstick');
-    const withBrand = rangeFor(state.player, { kind: 'standard' }, { disc: 'boomstick' });
-    const sameSpeedElsewhere = rangeFor(state.player, { kind: 'standard' }, { disc: 'soar' });
-    expect(withBrand).toBeGreaterThan(sameSpeedElsewhere);
+  it('Dynamite goes further than a disc of the same speed from another brand', () => {
+    const range = (model: string) => rangeFor(bagged(), { kind: 'standard' }, { disc: `${model}-1` });
+    expect(range('boomstick')).toBeGreaterThan(range('soar'));
   });
 
   it('a player who cannot tell the weather gets a vague line for a weather theme', () => {
@@ -184,5 +250,112 @@ describe('brand themes', () => {
       true,
     );
     expect(names.some((name) => name.includes('tacky'))).toBe(false);
+  });
+});
+
+describe('natural curve and stability', () => {
+  const bow = (model: string) => previewDiscBow(stateWith(model), throwAt);
+
+  it('a stable disc flies straight, an overstable one fades, an understable one turns over', () => {
+    expect(
+      previewDiscBow(createRound(flatHole(), playerFromCharacter(beginnerCharacter), 1), throwAt),
+    ).toBeCloseTo(0);
+    expect(bow('keel')).toBeGreaterThan(0.5);
+    expect(bow('soar')).toBeLessThan(-0.5);
+  });
+
+  it('shows in the flight: overstable bows one way on average, understable the other', () => {
+    const meanFade = (model: string) => {
+      const fades = Array.from({ length: 40 }, (_, seed) => {
+        const round = apply(createRound(flatHole(), bagged(), seed + 1), pick(model)).state;
+        const move = apply(round, throwAt).events.find((event) => event.type === 'move');
+        return move?.type === 'move' ? move.leg.fade : 0;
+      });
+      return fades.reduce((sum, fade) => sum + fade, 0) / fades.length;
+    };
+    expect(meanFade('keel')).toBeGreaterThan(0);
+    expect(meanFade('soar')).toBeLessThan(0);
+  });
+
+  it('in a headwind an overstable disc holds its line and an understable one turns over', () => {
+    const head: Conditions = { ...calmDay, wind: { dir: Math.PI / 2, speed: 8 } };
+    const stability = (model: string) =>
+      previewReasons(stateWith(model, bagged(), head), throwAt).find((reason) =>
+        reason.source.includes('in the headwind'),
+      );
+    expect(stability('keel')?.value).toBeGreaterThan(0);
+    expect(stability('soar')?.value).toBeLessThan(0);
+    // The old stable midrange neither holds nor turns over.
+    const stable = createRound(flatHole(), playerFromCharacter(beginnerCharacter), 1, head);
+    expect(previewReasons(stable, throwAt).some((reason) => reason.source.includes('in the headwind'))).toBe(
+      false,
+    );
+    expect(
+      previewReasons(stateWith('keel'), throwAt).some((reason) => reason.source.includes('headwind')),
+    ).toBe(false);
+  });
+});
+
+describe('durability: a disc is beaten in slowly and becomes understable', () => {
+  const asphaltHole = () => {
+    const hole = flatHole();
+    return {
+      ...hole,
+      surface: { ...hole.surface, values: hole.surface.values.map(() => 'asphalt' as const) },
+    };
+  };
+  const wearOf = (state: RoundState, uid = state.disc) =>
+    state.player.discs?.find((disc) => disc.uid === uid)?.wear ?? -1;
+
+  it('follows a curve that starts quick and slows, and never reaches fully beaten in', () => {
+    expect(beatIn(0)).toBe(0);
+    expect(beatIn(100)).toBeLessThan(0.55);
+    expect(beatIn(100)).toBeGreaterThan(beatIn(50));
+    expect(beatIn(10_000)).toBeLessThan(1 + 1e-9);
+    expect(beatIn(300) - beatIn(200)).toBeLessThan(beatIn(100) - beatIn(0));
+  });
+
+  it('a worn disc has more turn and less fade, so it is more understable', () => {
+    const model = discCatalogue.find((disc) => disc.id === 'anchor');
+    if (!model) throw new Error('missing disc');
+    const fresh = flightOf(model, 0);
+    const worn = flightOf(model, 400);
+    expect(worn.turn).toBeLessThan(fresh.turn);
+    expect(worn.fade).toBeLessThan(fresh.fade);
+    expect(worn.fade).toBeGreaterThanOrEqual(0);
+    expect(stabilityOf(worn)).toBeLessThan(stabilityOf(fresh));
+    expect(stabilityWord(worn)).not.toBe(stabilityWord(fresh));
+    expect(worn.speed).toBe(fresh.speed);
+  });
+
+  it('every throw wears only the disc in hand, a little', () => {
+    const round = apply(createRound(flatHole(), bagged(), 1), pick('dash')).state;
+    const after = apply(round, throwAt).state;
+    expect(wearOf(after)).toBeCloseTo(0.4);
+    expect(wearOf(after, 'faith-1')).toBe(0);
+    expect(round.player.discs?.find((disc) => disc.uid === 'dash-1')?.wear).toBe(0);
+  });
+
+  it('a putt hardly wears it, and the house disc does not wear at all', () => {
+    const near = {
+      ...apply(createRound(flatHole(), bagged(), 1), pick('dash')).state,
+      lie: [30, 26] as const,
+    };
+    expect(wearOf(apply(near, { type: 'standard-shot', target: [30, 20] }).state)).toBeLessThan(0.3);
+    const house = apply(createRound(flatHole(), bagged(), 1), pick(undefined)).state;
+    expect(apply(house, throwAt).state.player).toEqual(house.player);
+  });
+
+  it('a hard landing wears it much more and writes a note in the log', () => {
+    const player = bagged();
+    const soft = apply(apply(createRound(flatHole(), player, 3), pick('dash')).state, throwAt);
+    const road = apply(apply(createRound(asphaltHole(), player, 3), pick('dash')).state, throwAt);
+    expect(wearOf(road.state)).toBeGreaterThan(wearOf(soft.state) + 1);
+    expect(road.events.some((event) => event.type === 'message' && event.text.includes('scratched up'))).toBe(
+      true,
+    );
+    expect(soft.events.some((event) => event.type === 'message' && event.text.includes('scratched up'))).toBe(
+      false,
+    );
   });
 });
