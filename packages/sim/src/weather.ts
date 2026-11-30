@@ -5,7 +5,7 @@ import type { Character } from './character.ts';
 import { type Conditions, calmDay, type TimeOfDay } from './conditions.ts';
 import { clamp, length2, normalize2, rightOf, sub2 } from './geometry.ts';
 import { type Modifier, type ModifierSource, modifier } from './modifiers.ts';
-import { hasPrep, perceptionWith } from './prep.ts';
+import { hasPrep, type PrepId, perceptionWith } from './prep.ts';
 import { createRng, nextInt, nextRange, type Rng } from './rng.ts';
 import { weatherTuning as tune } from './tuning.ts';
 
@@ -253,6 +253,28 @@ export const weatherSource: ModifierSource = (ctx) => {
     }
   }
   return mods;
+};
+
+/**
+ * The sideways bow a wind read puts in the line, as a fraction of the throw (+ = right of the throw).
+ * The wind pushes the disc across the line, so the throw is released bowed into it. Visual and
+ * choreography only: the chance and spread effect is already in `windModifiers`.
+ */
+export const windReadFade = (
+  conditions: Conditions | undefined,
+  hole: Hole | undefined,
+  lie: Vec2,
+  target: Vec2,
+  throwIndex: number | undefined,
+  done: readonly PrepId[] | undefined,
+): number => {
+  if (!conditions || !hole || !hasPrep(done, 'wind-read')) return 0;
+  const direction = normalize2(sub2(target, lie));
+  const wind = windAt(conditions, hole, lie, throwIndex ?? 0);
+  const vector = windVector(wind.dir);
+  const right = rightOf(direction);
+  const across = wind.speed * (vector[0] * right[0] + vector[1] * right[1]);
+  return clamp(-across * tune.windReadBow, -tune.windReadBowCap, tune.windReadBowCap) || 0;
 };
 
 /** Compass words with -z as north and +x as east (the tee sits at the south end of the test hole). */

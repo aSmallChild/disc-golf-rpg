@@ -25,6 +25,12 @@ Play feels sensible and every skill, item and condition can be tried in seconds.
 5. **Focus on planned putts** (user, 2026-12-01: missing the centre chains is not missing the basket). `plannedPuttModifiers` in `basket-zones.ts` adds a reason `Focused: a miss can still drop in`: a share of the missed rolls still holes the putt (centre chains 50%, left/right 40%, band 20%, pole 10%, lay up 0), outcome "Dropped in anyway". The shown chance is the total. A player who never learned the putt now pays 15 (`kindPutt`) instead of 45, so a planned centre putt beats a standard putt for everyone.
 6. `HoleScreen` follows a player or weather swapped from outside (gear, cheats) without remounting, so the camera stays.
 
+## Weather visuals (2026-12-01)
+- Rain streaks and wind lines already existed in the renderer but nothing called them; the hole screen now does (item 4). Rain shows at any perception, wind lines at perception 2 (or after Read the wind).
+- New: **trees lean and sway** with the wind (`sway.ts`, up to about 2 degrees, quicker and harder in stronger wind), for a player with perception 1 or more.
+- New: **sky and light follow the weather** (`mood.ts`): rain greys the sky and dims the sun, dusk goes warm and dim, night dark blue. Rain is seen by anyone. Dusk and night only dim for a player with perception 1 or more, matching the rule that low perception cannot tell the light is going.
+- Pure specs are unit tested (`mood.test.ts`). **Not seen moving**: the automation browser does not run animation frames. Only that `setWeather` runs without errors at each perception was checked. Please look and tell me what to change.
+
 ## Scenarios to try
 - Quick round, Big Brained Shot, any region: it works. With a character that has not bought the node (a saved beginner), the breakdown shows `Untrained Big Brained Upshot` -45 and the chance is low.
 - Aim a Standard Shot at the far basket (138 m, range 110): the breakdown shows `Aimed beyond your range` larger than before.

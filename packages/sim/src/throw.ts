@@ -34,13 +34,13 @@ import {
 } from './modifiers.ts';
 import { plannedKindFor } from './planned.ts';
 import type { PlannedShotKind, Player, ShotHeight, ThrowLine, ThrowType } from './player.ts';
-import { describeDistance } from './prep.ts';
+import { distanceLine } from './prep.ts';
 import { nextGaussian, nextRange, nextSign, type Rng, rollD100 } from './rng.ts';
 import { golfPoints, golfScoreLabel } from './scoring.ts';
 import { beyondRangePenalty, type TrainingKey, trainingEffects } from './training.ts';
 import { clearOfTrunks, findContact, flyThroughTrees } from './trees.ts';
 import { landingTuning } from './tuning.ts';
-import { weatherSource } from './weather.ts';
+import { weatherSource, windReadFade } from './weather.ts';
 
 const SKILL_STEP = 8;
 
@@ -138,7 +138,7 @@ const throwBase =
       ),
       release(
         'distance',
-        `Distance ${describeDistance(distance, env.prep)} of ${range} m range`,
+        distanceLine(distance, range, player, env.prep),
         -Math.round((distance / range) * 20),
       ),
       ...(requested > range
@@ -315,7 +315,9 @@ export const resolveThrow = (
     add2(scale2(direction, distance * (1 + along)), scale2(rightOf(direction), distance * across)),
   );
 
-  const [fade, r4] = fadeFor(style, r2);
+  const [chosenFade, r4] = fadeFor(style, r2);
+  // A wind read bows the line into the crosswind, whatever else the throw does.
+  const fade = chosenFade + windReadFade(env.conditions, hole, lie, target, env.throwIndex, env.prep);
   const flown = distance2(lie, landing);
   const flight: FlightLeg = {
     from: toVec3(lie, elevationAt(hole, lie) + RELEASE_HEIGHT),

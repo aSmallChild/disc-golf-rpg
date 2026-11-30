@@ -12,6 +12,8 @@ import {
   previewChance,
   previewClock,
   previewReasons,
+  previewWindBow,
+  type RoundState,
 } from './round.ts';
 import { flatHole } from './test-hole.ts';
 import { landingRadius } from './throw.ts';
@@ -164,14 +166,27 @@ describe('wind read changes the line', () => {
 
 describe('distance is a guess until you range find', () => {
   it('rounds to a rough figure unaided and is exact after the rangefinder', () => {
-    expect(describeDistance(57, undefined)).toBe('about 60 m');
-    expect(describeDistance(12, [])).toBe('about 10 m');
-    expect(describeDistance(2, [])).toBe('about 5 m');
-    expect(describeDistance(57.4, ['range-find'])).toBe('57 m');
+    const sighted = { ...playerFromCharacter(beginnerCharacter), perception: 1 as const };
+    expect(describeDistance(57, sighted, undefined)).toBe('about 60 m');
+    expect(describeDistance(12, sighted, [])).toBe('about 10 m');
+    expect(describeDistance(2, sighted, [])).toBe('about 5 m');
+    expect(describeDistance(57.4, sighted, ['range-find'])).toBe('57 m');
   });
 
-  it('the breakdown says about, then the exact number after range find', () => {
-    const round = roundOf(wearing('rangefinder'));
+  it('a player with low perception can only tell near from far', () => {
+    const blind = { ...playerFromCharacter(beginnerCharacter), perception: 0 as const, maxRange: 100 };
+    expect(describeDistance(10, blind, [])).toBe('near');
+    expect(describeDistance(40, blind, [])).toBe('a fair way');
+    expect(describeDistance(80, blind, [])).toBe('far');
+    expect(describeDistance(150, blind, [])).toBe('out of your range');
+    expect(describeDistance(80, blind, ['range-find'])).toBe('80 m');
+    // Reading the wind sharpens the weather, not the eye for distance.
+    expect(describeDistance(80, blind, ['wind-read'])).toBe('far');
+  });
+
+  it('the breakdown says about (or near and far at low perception), then the exact number after range find', () => {
+    const base = roundOf(wearing('rangefinder'));
+    const round: RoundState = { ...base, player: { ...base.player, perception: 1 } };
     const names = (state: typeof round) =>
       previewReasons(state, { type: 'standard-shot', target: [30, 93] }).map((reason) => reason.source);
     expect(names(round).some((name) => name.startsWith('Distance about'))).toBe(true);
@@ -198,5 +213,50 @@ describe('landing circle', () => {
   it('is wider for a player who is worse at the throw', () => {
     const good = { ...wearing('rangefinder'), skills: ['driving-1', 'driving-2'] };
     expect(radius(good, [30, 100])).toBeLessThan(radius(wearing('rangefinder'), [30, 100]));
+  });
+});
+
+describe('a wind read bows the line into the crosswind', () => {
+  // The tee is at z 150 and the throw goes toward -z, so the thrower's right is +x.
+  const pushedRight: Conditions = { ...calmDay, wind: { dir: 0, speed: 8 } };
+  const pushedLeft: Conditions = { ...calmDay, wind: { dir: Math.PI, speed: 8 } };
+  const headwind: Conditions = { ...calmDay, wind: { dir: Math.PI / 2, speed: 8 } };
+  const far: Action = { type: 'standard-shot', target: [30, 90] };
+
+  it('is nothing until the wind is read, and the throw is then bowed against the push', () => {
+    const round = roundOf(wearing('chalk-bag'), pushedRight);
+    expect(previewWindBow(round, far)).toBe(0);
+    expect(previewWindBow(done(round, windRead), far)).toBeLessThan(0);
+    const left = roundOf(wearing('chalk-bag'), pushedLeft);
+    expect(previewWindBow(done(left, windRead), far)).toBeGreaterThan(0);
+  });
+
+  it('a straight headwind has no crosswind to bow into, and calm air none either', () => {
+    const head = done(roundOf(wearing('chalk-bag'), headwind), windRead);
+    expect(Math.abs(previewWindBow(head, far))).toBeLessThan(0.01);
+    expect(previewWindBow(done(roundOf(wearing('chalk-bag')), windRead), far)).toBe(0);
+  });
+
+  it('grows with the wind and is capped', () => {
+    const strength = (speed: number) =>
+      Math.abs(
+        previewWindBow(
+          done(roundOf(wearing('chalk-bag'), { ...calmDay, wind: { dir: 0, speed } }), windRead),
+          far,
+        ),
+      );
+    expect(strength(8)).toBeGreaterThan(strength(3));
+    expect(strength(40)).toBeLessThanOrEqual(0.12 * 60 + 1e-9);
+  });
+
+  it('shows in the flight of the throw', () => {
+    const base = roundOf(wearing('chalk-bag'), pushedRight);
+    const bowOf = (state: typeof base) => {
+      const move = apply(state, far).events.find((event) => event.type === 'move');
+      return move?.type === 'move' ? move.leg.fade : 0;
+    };
+    const read = done(base, windRead);
+    // Same seed: the only difference in the line is the bow, which the read adds on the left of the throw.
+    expect(bowOf(read) - bowOf(base)).toBeLessThan(0);
   });
 });

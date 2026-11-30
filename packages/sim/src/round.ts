@@ -19,6 +19,7 @@ import { PUTT_RANGE, type PuttResolution, puttAimLeg, puttChance, puttReasons, r
 import { createRng, type Rng } from './rng.ts';
 import { landingRadius, resolveThrow, type ThrowStyle, throwChance, throwReasons } from './throw.ts';
 import { clearOfTrunks, flyThroughTrees } from './trees.ts';
+import { windReadFade } from './weather.ts';
 
 /** Plain, serialisable state for one player playing one hole. */
 export type RoundState = {
@@ -181,6 +182,17 @@ export const previewLanding = (state: RoundState, action: Action): number | unde
   const plan = planFor(state, action);
   if (isRefusal(plan) || plan.kind !== 'throw' || !hasPrep(state.prep, 'range-find')) return undefined;
   return landingRadius(state.player, state.lie, plan.target, plan.style, envOf(state));
+};
+
+/**
+ * How far the line bows sideways in metres (+ = right) because of a wind read, for drawing the aim line.
+ * Zero without a read, or for a putt.
+ */
+export const previewWindBow = (state: RoundState, action: Action): number => {
+  const plan = planFor(state, action);
+  if (isRefusal(plan) || plan.kind !== 'throw') return 0;
+  const { conditions, hole, lie, prep } = state;
+  return windReadFade(conditions, hole, lie, plan.target, state.strokes, prep) * distance2(lie, plan.target);
 };
 
 export const previewChance = (state: RoundState, action: Action): number | undefined => {

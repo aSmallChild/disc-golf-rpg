@@ -71,11 +71,33 @@ const roughly = (metres: number): number => {
 };
 
 /**
- * How far something is, as the player may say it. Eyeballing gives a rounded guess; after a Range find
- * it is exact (`gear-rangefinder`: "only show distance after the range finder is in use").
+ * How far something is, as the player may say it (`gear-rangefinder`: only show numbers once the
+ * rangefinder is in use). Exact after a Range find. Otherwise a player who notices things gives a
+ * rounded guess, and one with low perception only says near or far, against how far they can throw.
  */
-export const describeDistance = (metres: number, done: readonly PrepId[] | undefined): string =>
-  hasPrep(done, 'range-find') ? `${Math.round(metres)} m` : `about ${roughly(metres)} m`;
+export const describeDistance = (
+  metres: number,
+  player: Player,
+  done: readonly PrepId[] | undefined,
+): string => {
+  if (hasPrep(done, 'range-find')) return `${Math.round(metres)} m`;
+  if ((player.perception ?? 2) >= 1) return `about ${roughly(metres)} m`;
+  const share = metres / player.maxRange;
+  return share < 0.2 ? 'near' : share < 0.5 ? 'a fair way' : share <= 1 ? 'far' : 'out of your range';
+};
+
+/** The breakdown line for the distance of a throw against the player's range. */
+export const distanceLine = (
+  metres: number,
+  rangeMetres: number,
+  player: Player,
+  done: readonly PrepId[] | undefined,
+): string => {
+  const said = describeDistance(metres, player, done);
+  return /\d/.test(said)
+    ? `Distance ${said} of ${rangeMetres} m range`
+    : `Distance ${said}, range ${rangeMetres} m`;
+};
 
 export const prepCost = (done: readonly PrepId[] | undefined): number =>
   (done ?? []).reduce((sum, id) => sum + (prepById(id)?.ap ?? 0), 0);

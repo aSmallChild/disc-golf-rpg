@@ -15,8 +15,8 @@ const SUN_ELEVATION = (30 * Math.PI) / 180;
 const SUN_AZIMUTH = (-135 * Math.PI) / 180;
 
 /** Kept low so the sun's light/dark contrast between slopes survives. */
-const FILL_INTENSITY = 1;
-const SUN_INTENSITY = 2.6;
+export const FILL_INTENSITY = 1;
+export const SUN_INTENSITY = 2.6;
 
 /** Builds the scene lights for a hole of the given size (metres). */
 export const createLights = (width: number, depth: number): readonly Object3D[] => {

@@ -26,6 +26,7 @@ import {
   previewClock,
   previewLanding,
   previewReasons,
+  previewWindBow,
   type RoundState,
   type ShotHeight,
   shotHeightLabels,
@@ -130,7 +131,7 @@ const clock = $derived(action ? previewClock(round, action) : undefined);
 /** The circle the throw may land in, drawn once the rangefinder has been used. */
 const landing = $derived(action ? previewLanding(round, action) : undefined);
 /** Distances are a guess until a Range find. */
-const said = (metres: number) => describeDistance(metres, round.prep);
+const said = (metres: number) => describeDistance(metres, round.player, round.prep);
 /** What each kind of shot would cost, for the buttons. Costs do not depend on the aim. */
 const standardAp = $derived(totalAp(apCostsOf({ type: 'standard-shot', target: round.lie }, kind)));
 const plannedAp = $derived(
@@ -163,7 +164,11 @@ const aimPoint = $derived(
   kind === 'putt' ? hole.basket : action?.type === 'standard-shot' ? target : planned?.target,
 );
 /** Planned Shots preview their line's curve; Standard Shots are drawn straight. */
-const aimFade = $derived(planning && planned ? lineBulge(line, throwType) * distanceTo(planned.target) : 0);
+const aimFade = $derived(
+  (planning && planned ? lineBulge(line, throwType) * distanceTo(planned.target) : 0) +
+    // A wind read bows the line into the crosswind for whatever shot is picked.
+    (action ? previewWindBow(round, action) : 0),
+);
 
 /** Regions the player can't plan into from here, judged at each region's centre. */
 const locked = $derived(

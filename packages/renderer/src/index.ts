@@ -3,8 +3,10 @@ import { type Conditions, DISC_REST_HEIGHT, type ThrowEvent } from '@dgrpg/sim';
 
 import {
   Color,
+  DirectionalLight,
   Fog,
   type Group,
+  HemisphereLight,
   Light,
   Line,
   LineSegments,
@@ -23,10 +25,12 @@ import { createBasketGroup } from './basket.ts';
 import { type CameraView, type CameraViewName, cameraView } from './camera-views.ts';
 import { createDiscMesh, createTrail, keepDiscReadable } from './disc.ts';
 import { createEffects } from './effects.ts';
-import { createLights } from './lighting.ts';
+import { createLights, FILL_INTENSITY, SUN_INTENSITY } from './lighting.ts';
+import { clearMood, moodFor } from './mood.ts';
 import { palette } from './palette.ts';
 import { positionAt, type Timeline, timeline } from './playback.ts';
 import { createRegionLayer, type RegionDisplay } from './regions.ts';
+import { createSway, swaySpec } from './sway.ts';
 import { createTeePad } from './tee.ts';
 import { createTerrainMesh } from './terrain.ts';
 import { createTreeGroup } from './trees.ts';
@@ -128,11 +132,14 @@ export const mountHoleView = (
   const span = Math.max(width, depth);
   scene.fog = new Fog(palette.fog, span * 1.2, span * 3);
 
-  scene.add(...createLights(width, depth));
+  const lights = createLights(width, depth);
+  scene.add(...lights);
 
   const terrain = createTerrainMesh(hole.elevation);
   scene.add(terrain);
-  scene.add(...hole.trees.map((tree) => createTreeGroup(tree, hole)));
+  const treeGroups = hole.trees.map((tree) => createTreeGroup(tree, hole));
+  scene.add(...treeGroups);
+  const sway = createSway(treeGroups);
 
   const basket = createBasketGroup();
   basket.position.set(hole.basket[0], elevationAt(hole, hole.basket), hole.basket[1]);
@@ -351,6 +358,7 @@ export const mountHoleView = (
     stepPlayback(now);
     effects.step(seconds);
     weather?.step(seconds);
+    sway.step(seconds);
     controls.update();
     keepDiscReadable(disc, camera);
     renderer.render(scene, camera);
@@ -389,6 +397,15 @@ export const mountHoleView = (
         weather = createWeatherLayer(hole, conditions, perception);
         scene.add(weather.group);
       }
+      // Sky and light follow the weather, and the trees show the wind to a player who notices it.
+      const mood = conditions ? moodFor(conditions, perception) : clearMood;
+      scene.background = new Color(mood.sky);
+      if (scene.fog) scene.fog.color.set(mood.fog);
+      lights.forEach((light) => {
+        if (light instanceof DirectionalLight) light.intensity = SUN_INTENSITY * mood.sun;
+        if (light instanceof HemisphereLight) light.intensity = FILL_INTENSITY * mood.fill;
+      });
+      sway.set(swaySpec(conditions, perception));
     },
     setPuttZone: (point) => {
       if (zoneMarker) {

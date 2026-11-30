@@ -102,6 +102,9 @@ export const weatherTuning = {
   windMention: 0.5,
   /** A wind read aims a better line: this share of what the wind costs in chance and spread comes back. */
   windReadShare: 0.5,
+  /** The line a wind read bows into a crosswind: share of the throw per m/s, and its cap. */
+  windReadBow: 0.01,
+  windReadBowCap: 0.12,
   headwindChance: 2,
   headwindRange: 3,
   tailwindRange: 2,

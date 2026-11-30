@@ -247,7 +247,7 @@ describe('weather in the chances', () => {
   });
 
   it('calm weather changes nothing, and a missing hole in the env skips wind only', () => {
-    expect(reasons(calmDay)).toEqual(throwReasons(beginner, lie, target));
+    expect(reasons(calmDay)).toEqual(throwReasons(sighted, lie, target));
     const noHole = throwReasons(
       sighted,
       lie,
