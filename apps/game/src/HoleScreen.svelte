@@ -156,8 +156,11 @@ const plannedName = $derived(
 );
 
 // Tell the course shell where the disc is, so a reload can put it back.
+// Only `round` may be a dependency: the callback reads and writes the shell's `game`, and tracking
+// that made this effect re-run about 1000 times (Svelte's loop limit) on every hole load.
 $effect(() => {
-  onRound(round);
+  const current = round;
+  untrack(() => onRound(current));
 });
 
 // A new scene (course reload or next hole) starts at the tee: put the disc where the round says.

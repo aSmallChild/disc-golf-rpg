@@ -41,7 +41,16 @@ The scene is small: terrain grids are 41x81, 31x61 and 25x51 vertices (about 6k 
 2. Is the slowness constant, or only while hovering, throwing, or in rain?
 
 ## Measurements
-(fill in at step 1)
+2026-12-01, `pnpm dev`, RX 6800 XT with hardware WebGL (ANGLE, radeonsi), devicePixelRatio 2, measured in the T3 preview browser (Chromium) with the JS Self-Profiling API.
+
+**Finding 1: slow game load (fixed).** Clicking "Quick round" blocked the main thread for 2161 ms.
+- Not the course (fetch 4 to 10 ms, `loadCourse` 19 ms), not the sim (`createRound` under 1 ms), not Three.js (`mountHoleView` 32 ms).
+- 2009 ms of 3492 ms sampled was Svelte's dev-mode `get_stack`/`get_error`. Svelte records a stack trace on every write to a state source after its 5th write.
+- Cause: `HoleScreen.svelte` had `$effect(() => onRound(round))`. The callback in `PlayScreen.svelte` reads and writes `game`, so the effect tracked `game` and re-ran itself. A counter showed `onRound` ran **1001 times** per load (Svelte's loop limit). Each run also re-rendered and called `onProgress` (autosave).
+- Fix: read `round`, then call `onRound` inside `untrack`. After the fix: no long tasks on load. Rule added to `.kiro/steering/ui.md`.
+- This is a logic bug that also costs in a production build (1000 re-renders and saves per load), dev mode only made it very visible. It matches "smooth until recent changes": `onRound` came in with the round loop and saves.
+
+**Not measured yet:** steady-state fps and hover cost in Firefox. The embedded preview tab did not run `requestAnimationFrame`, so frame times could not be sampled there. Steps 1 to 7 below stay open until a frame-time overlay shows a problem.
 
 ## Done when
 - [ ] Production build holds the fps target on all three holes with rain on.
