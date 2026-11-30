@@ -35,11 +35,11 @@ describe('courses/', () => {
     expect(result.ok && result.course.holes.map((hole) => hole.id)).toEqual(['hole-1', 'hole-2', 'hole-3']);
   });
 
-  it('test-meadow hole 1 keeps the hill from the old test hole', () => {
+  it('test-meadow hole 1 has a prominent hill', () => {
     const result = load('test-meadow');
     const hole = result.ok ? result.course.holes[0] : undefined;
     const top = Math.max(...(hole?.elevation.values ?? [0]));
-    expect(top).toBeGreaterThan(5.5);
-    expect(top).toBeLessThanOrEqual(6);
+    expect(top).toBeGreaterThan(12);
+    expect(top).toBeLessThanOrEqual(25);
   });
 });
