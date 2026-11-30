@@ -5,6 +5,7 @@ import type { Character } from './character.ts';
 import { type Conditions, calmDay, type TimeOfDay } from './conditions.ts';
 import { clamp, length2, normalize2, rightOf, sub2 } from './geometry.ts';
 import { type Modifier, type ModifierSource, modifier } from './modifiers.ts';
+import { perceptionWith } from './prep.ts';
 import { createRng, nextInt, nextRange, type Rng } from './rng.ts';
 import { weatherTuning as tune } from './tuning.ts';
 
@@ -112,7 +113,7 @@ export const windModifiers: ModifierSource = (ctx) => {
   if (!conditions) return [];
   const mods: Modifier[] = [];
   // What the player can make of the weather decides how the breakdown names it, never the numbers.
-  const perception = ctx.player.perception ?? 2;
+  const perception = perceptionWith(ctx.player, ctx.env.prep);
 
   if (ctx.roll === 'release' && hole && ctx.lie && ctx.direction) {
     const wind = windAt(conditions, hole, ctx.lie, throwIndex ?? 0);
@@ -184,7 +185,7 @@ export const weatherSource: ModifierSource = (ctx) => {
   const { conditions } = ctx.env;
   if (!conditions) return [];
   const mods: Modifier[] = [...windModifiers(ctx)];
-  const perception = ctx.player.perception ?? 2;
+  const perception = perceptionWith(ctx.player, ctx.env.prep);
 
   if (conditions.rain > 0) {
     // A player who can't perceive the weather can't name the rain either, but the grip still suffers.

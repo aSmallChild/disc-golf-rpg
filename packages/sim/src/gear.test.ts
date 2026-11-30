@@ -32,8 +32,8 @@ const reasonsIn = (character: Character, conditions: Conditions) =>
   previewReasons(createRound(flatHole(), sighted(character), 1, conditions), shotAction);
 
 describe('catalogue', () => {
-  it('has five items, each with two or more hooks and a trade-off, one per slot', () => {
-    expect(catalogue).toHaveLength(5);
+  it('has six items, each with two or more hooks and a trade-off, one per slot', () => {
+    expect(catalogue).toHaveLength(6);
     for (const item of catalogue) {
       expect(item.hooks.length).toBeGreaterThanOrEqual(2);
       expect(item.tradeOff.length).toBeGreaterThan(0);
@@ -45,8 +45,8 @@ describe('catalogue', () => {
 
   it('writes tooltip lines from the hooks, ending with the trade-off', () => {
     const lines = itemEffects('chalk-bag');
-    expect(lines[0]).toBe('+4 chance on throws in rain (dry grip)');
-    expect(lines).toContain('+3 chance on putts when hot (25°C or more) (no sweat)');
+    expect(lines[0]).toBe('+4 chance on throws in rain (dry grip) after chalk up');
+    expect(lines).toContain('+3 chance on putts when hot (25°C or more) (no sweat) after chalk up');
     expect(lines).toContain('-2% range (extra weight)');
     expect(lines.at(-1)).toContain('Trade-off:');
     expect(itemEffects('sunglasses')).toContain('-6 chance on throws at dusk or night (too dark)');
@@ -104,7 +104,8 @@ describe('gear in the chances', () => {
     expect(reasonsIn(glasses, rainy)).toEqual(reasonsIn(beginnerCharacter, rainy));
     const bag = sighted(equipped('chalk-bag'));
     const hole = flatHole();
-    const putts = (conditions: Conditions) => puttReasons(bag, [30, 25], hole.basket, { conditions });
+    const putts = (conditions: Conditions) =>
+      puttReasons(bag, [30, 25], hole.basket, { conditions, prep: ['chalk-up'] });
     expect(putts(hot).map((reason) => reason.source)).toContain('Chalk bag (no sweat)');
     expect(putts(sunny).map((reason) => reason.source)).not.toContain('Chalk bag (no sweat)');
   });

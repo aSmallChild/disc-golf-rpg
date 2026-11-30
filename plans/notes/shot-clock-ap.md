@@ -10,7 +10,7 @@ depends-on: [round-loop]
 ## Built (2026-12-01, v1)
 - `packages/sim/src/clock.ts`: `AP_PER_THROW` 30, `apCostsOf(action, kind)`, `totalAp`, `clockFor`; `previewClock(state, action)` in `round.ts`. Costs in `clockTuning` (`tuning.ts`), *(suggestion)*: Standard Shot 8, Big Brained Shot 18, standard putt 4, Big Brained Putt 12, lay up 8.
 - Hole screen: each shot button shows its AP, and the status line shows "N of 30 AP, M left".
-- Not built yet: turn state, over-budget warning and penalty stroke, time extensions. Nothing can cost more than 30 until the first prep action (chalk, wind read) exists, so they have nothing to act on. Add them with that card.
+- Pre-shot actions now exist (`plans/notes/prep-actions.md`): chalk up 3, read the wind 4, range find 3. `RoundState.prep` is the turn state. An action that does not fit in the 30 AP is refused. Still not built: the penalty stroke for going over, and time extensions.
 - Costs should become effects on the `cost/ap` stat when the roll code moves onto the engine (`engine-tags`), so skills, Composure, nerve and tilt can change them.
 - What a Big Brained Shot pays back: +10 release chance over a Standard Shot, and for putts +8 and *focus* (below). Training affects both.
 

@@ -40,6 +40,8 @@ export type Player = {
   readonly throwTypes: readonly ThrowType[];
   /** Which heights a Planned Shot can use. Normal is always there. */
   readonly shotHeights: readonly ShotHeight[];
+  /** Ids of the gear worn, so pre-shot actions know what is on hand (`prep.ts`). */
+  readonly carrying?: readonly string[];
   /** What is mastered, out of what is learned: gives a bonus instead of just no penalty (`training.ts`). */
   readonly mastered?: readonly TrainingKey[];
   /** How much of the weather the character notices (`attributes.ts`). Missing means everything. */

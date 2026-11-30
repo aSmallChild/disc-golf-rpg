@@ -14,6 +14,7 @@ import { distance2 } from './geometry.ts';
 import type { RollEnv } from './modifiers.ts';
 import { checkPlannedPutt, checkPlannedShot, type Refusal } from './planned.ts';
 import type { Player, ShotHeight, ThrowLine, ThrowType } from './player.ts';
+import { canPrep, hasPrep, type PrepId, prepById } from './prep.ts';
 import { PUTT_RANGE, type PuttResolution, puttAimLeg, puttChance, puttReasons, resolvePutt } from './putt.ts';
 import { createRng, type Rng } from './rng.ts';
 import { resolveThrow, type ThrowStyle, throwChance, throwReasons } from './throw.ts';
@@ -29,6 +30,8 @@ export type RoundState = {
   readonly rng: Rng;
   /** The weather on this hole. Always there; `calmDay` (fine, no wind) unless the course says otherwise. */
   readonly conditions: Conditions;
+  /** Pre-shot actions done for the next throw (`prep.ts`). Cleared by every throw. */
+  readonly prep?: readonly PrepId[];
 };
 
 /**
@@ -47,7 +50,9 @@ export type Action =
       readonly throwType: ThrowType;
       readonly height: ShotHeight;
     }
-  | { readonly type: 'planned-putt'; readonly zone: BasketZone };
+  | { readonly type: 'planned-putt'; readonly zone: BasketZone }
+  /** A pre-shot action with gear (chalk up, read the wind, range find). Costs AP, changes no stroke. */
+  | { readonly type: 'prep'; readonly prep: PrepId };
 
 export type ShotKind = 'throw' | 'putt';
 
@@ -73,6 +78,7 @@ export const envOf = (state: RoundState): RollEnv => ({
   hole: state.hole,
   throwIndex: state.strokes,
   conditions: state.conditions,
+  ...(state.prep ? { prep: state.prep } : {}),
 });
 
 export const shotKind = (state: RoundState): ShotKind =>
@@ -82,9 +88,10 @@ export const shotKind = (state: RoundState): ShotKind =>
 type Plan =
   | { readonly kind: 'throw'; readonly target: Vec2; readonly style: ThrowStyle }
   | { readonly kind: 'putt' }
-  | { readonly kind: 'planned-putt'; readonly zone: BasketZone };
+  | { readonly kind: 'planned-putt'; readonly zone: BasketZone }
+  | { readonly kind: 'prep'; readonly prep: PrepId };
 
-const planFor = (state: RoundState, action: Action): Plan | Refusal => {
+const planAction = (state: RoundState, action: Action): Plan | Refusal => {
   const { hole, lie } = state;
   switch (action.type) {
     case 'standard-shot':
@@ -111,10 +118,32 @@ const planFor = (state: RoundState, action: Action): Plan | Refusal => {
       const check = checkPlannedPutt(hole, lie);
       return check.allowed ? { kind: 'planned-putt', zone: action.zone } : check;
     }
+    case 'prep': {
+      const spec = prepById(action.prep);
+      if (!spec) return { allowed: false, why: 'There is no such action.' };
+      if (!canPrep(state.player, action.prep))
+        return { allowed: false, why: `${spec.label} needs your ${spec.item.replace('-', ' ')} on.` };
+      if (hasPrep(state.prep, action.prep))
+        return { allowed: false, why: `You already did that: ${spec.label}.` };
+      return { kind: 'prep', prep: action.prep };
+    }
   }
 };
 
 const isRefusal = (plan: Plan | Refusal): plan is Refusal => 'allowed' in plan;
+
+/** Any action, if it fits in the time left this throw (`clock.ts`). */
+const planFor = (state: RoundState, action: Action): Plan | Refusal => {
+  const plan = planAction(state, action);
+  if (isRefusal(plan)) return plan;
+  const clock = clockFor(action, shotKind(state), state.prep);
+  return clock.over
+    ? {
+        allowed: false,
+        why: `Out of time: ${clock.cost} AP needed, ${clock.budget - clock.spent} AP left this throw.`,
+      }
+    : plan;
+};
 
 /** Whether the action is legal right now, and if not, why (for the UI). */
 export const checkAction = (state: RoundState, action: Action): { readonly allowed: true } | Refusal => {
@@ -134,13 +163,15 @@ export const previewReasons = (state: RoundState, action: Action): readonly Reas
       return plannedPuttReasons(player, lie, hole.basket, plan.zone, envOf(state));
     case 'throw':
       return throwReasons(player, lie, plan.target, plan.style, envOf(state));
+    case 'prep':
+      return [];
   }
 };
 
 /** Success chance shown before the shot. Undefined if the action is not allowed. */
 /** The AP the action would cost this turn and what is left of the budget. */
 export const previewClock = (state: RoundState, action: Action): ClockPreview =>
-  clockFor(action, shotKind(state));
+  clockFor(action, shotKind(state), state.prep);
 
 export const previewChance = (state: RoundState, action: Action): number | undefined => {
   const plan = planFor(state, action);
@@ -153,6 +184,8 @@ export const previewChance = (state: RoundState, action: Action): number | undef
       return plannedPuttChance(player, lie, hole.basket, plan.zone, envOf(state));
     case 'throw':
       return throwChance(player, lie, plan.target, plan.style, envOf(state));
+    case 'prep':
+      return undefined;
   }
 };
 
@@ -194,6 +227,7 @@ const afterPutt = (state: RoundState, putt: PuttResolution) => ({
     strokes: state.strokes + 1,
     status: putt.holed ? ('holed' as const) : ('playing' as const),
     rng: putt.rng,
+    prep: [],
   },
   events: putt.events,
 });
@@ -209,6 +243,13 @@ export const apply = (
   const { hole, player, lie, rng } = state;
 
   switch (plan.kind) {
+    case 'prep': {
+      const spec = prepById(plan.prep);
+      return {
+        state: { ...state, prep: [...(state.prep ?? []), plan.prep] },
+        events: spec ? [{ type: 'message', text: spec.message }] : [],
+      };
+    }
     case 'putt':
       return afterPutt(
         state,
@@ -232,6 +273,7 @@ export const apply = (
           lie: shot.lie ?? lie,
           strokes: state.strokes + (shot.lie ? 1 : 2),
           rng: shot.rng,
+          prep: [],
         },
         events: shot.events,
       };

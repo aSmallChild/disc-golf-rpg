@@ -61,6 +61,10 @@ export const clockTuning = {
   standardPutt: 4,
   plannedPutt: 12,
   layup: 8,
+  /** Pre-shot actions (`prep.ts`). */
+  chalkUp: 3,
+  windRead: 4,
+  rangeFind: 3,
 } as const;
 
 /** Weather (A4). Wind speeds are m/s; chance values are points; range, scatter and roll values are percent. */

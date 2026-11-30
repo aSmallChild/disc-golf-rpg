@@ -1,6 +1,6 @@
 import { attributeModifiers, perceptionOf, rangeAdjustment } from './attributes.ts';
 import { type Character, newCharacter } from './character.ts';
-import { gearModifiers } from './gear.ts';
+import { equippedItems, gearModifiers } from './gear.ts';
 import type { Player } from './player.ts';
 import { skillLevelsOf, skillModifiers, skillTree, unlocksOf } from './skill-tree.ts';
 import { STARTING_MAX_RANGE } from './tuning.ts';
@@ -25,6 +25,7 @@ export const playerFromCharacter = (character: Character): Player => {
     luck: levels.luck,
     maxRange: STARTING_MAX_RANGE + rangeAdjustment(character),
     perception: perceptionOf(character),
+    carrying: equippedItems(character).map((item) => item.id),
     ...unlocksOf(character),
     rules: [...attributeModifiers(character), ...skillModifiers(character), ...gearModifiers(character)],
   };

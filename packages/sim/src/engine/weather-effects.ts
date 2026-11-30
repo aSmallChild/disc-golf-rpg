@@ -1,5 +1,6 @@
 import type { Perception } from '../attributes.ts';
 import type { RollContext } from '../modifiers.ts';
+import { perceptionWith } from '../prep.ts';
 import { weatherTuning as tune } from '../tuning.ts';
 import { windModifiers } from '../weather.ts';
 import { effectsFromModifiers } from './adapter.ts';
@@ -87,6 +88,6 @@ export const weatherRules = (perception: Perception): readonly Effect[] => [
 
 /** Every weather effect for one throw. Wind is the only part that needs the throw itself. */
 export const weatherEffects = (ctx: RollContext): readonly Effect[] => [
-  ...weatherRules(ctx.player.perception ?? 2),
+  ...weatherRules(perceptionWith(ctx.player, ctx.env.prep)),
   ...effectsFromModifiers(windModifiers(ctx)),
 ];

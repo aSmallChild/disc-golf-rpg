@@ -16,6 +16,9 @@ export const HOT_FROM_CELSIUS = 25;
 export const COLD_UNTIL_CELSIUS = 5;
 export const STRONG_WIND_FROM = 6;
 
+/** The pre-shot actions done this throw, as tags. */
+export const prepTags = (done: readonly string[] = []): readonly Tag[] => done.map((id) => `prep/${id}`);
+
 /** The tags the weather puts in a situation. */
 export const conditionTags = (conditions: Conditions): readonly Tag[] => [
   `time/${conditions.timeOfDay}`,
@@ -56,6 +59,10 @@ export const matchFromTest = (test: ConditionTest | undefined): TagMatch => {
   };
 };
 
+/** A pre-shot action a rule needs becomes a `prep/<id>` tag the situation must have. */
+const withPrep = (match: TagMatch, requires: string | undefined): TagMatch =>
+  requires === undefined ? match : { ...match, all: [...(match.all ?? []), `prep/${requires}`] };
+
 const sourceTypes: Readonly<Record<string, SourceType>> = {
   attribute: 'attribute',
   skill: 'skill',
@@ -78,7 +85,7 @@ export const effectFromModifier = (modifier: Modifier, index: number): Effect =>
     id: `${modifier.source}#${index}`,
     source: sourceOf(modifier.source),
     hook: 'modify',
-    when: matchFromTest(modifier.when),
+    when: withPrep(matchFromTest(modifier.when), modifier.requires),
     change:
       modifier.kind === 'chance'
         ? { type: 'add', stat, value: modifier.value }

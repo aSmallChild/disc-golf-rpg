@@ -1,3 +1,4 @@
+import { type PrepId, prepById, prepCost } from './prep.ts';
 import type { Action, ShotKind } from './round.ts';
 import { clockTuning as tune } from './tuning.ts';
 
@@ -22,6 +23,8 @@ export const apCostsOf = (action: Action, kind: ShotKind): readonly ApCost[] => 
         : [{ source: 'Standard Shot', ap: tune.standardThrow }];
     case 'planned-shot':
       return [{ source: 'Big Brained Shot (planning takes time)', ap: tune.plannedThrow }];
+    case 'prep':
+      return [{ source: prepById(action.prep)?.label ?? action.prep, ap: prepById(action.prep)?.ap ?? 0 }];
     case 'planned-putt':
       return action.zone === 'layup'
         ? [{ source: 'Lay up', ap: tune.layup }]
@@ -34,14 +37,18 @@ export const totalAp = (costs: readonly ApCost[]): number => costs.reduce((sum, 
 export type ClockPreview = {
   readonly costs: readonly ApCost[];
   readonly cost: number;
+  /** AP already spent this turn on pre-shot actions. */
+  readonly spent: number;
   readonly budget: number;
   readonly remaining: number;
   /** More than the budget: today nothing can cost this much, but prep actions will. */
   readonly over: boolean;
 };
 
-export const clockFor = (action: Action, kind: ShotKind): ClockPreview => {
+export const clockFor = (action: Action, kind: ShotKind, done: readonly PrepId[] = []): ClockPreview => {
   const costs = apCostsOf(action, kind);
   const cost = totalAp(costs);
-  return { costs, cost, budget: AP_PER_THROW, remaining: AP_PER_THROW - cost, over: cost > AP_PER_THROW };
+  const spent = prepCost(done);
+  const remaining = AP_PER_THROW - spent - cost;
+  return { costs, cost, spent, budget: AP_PER_THROW, remaining, over: remaining < 0 };
 };

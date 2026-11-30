@@ -3,6 +3,7 @@ import type { Character, ItemId, ItemSlot, ItemSummary } from './character.ts';
 import { type ConditionTest, describeTest } from './conditions.ts';
 import type { Modifier, ModifierKind, RollKind } from './modifiers.ts';
 import type { Refusal } from './planned.ts';
+import { type PrepId, prepById } from './prep.ts';
 import { type GolfSkill, skillLevelsOf } from './skill-tree.ts';
 import { STARTING_SKILL } from './tuning.ts';
 
@@ -18,6 +19,8 @@ export type ItemHook = {
   /** Short name for the breakdown and tooltip, e.g. "dry grip". */
   readonly label: string;
   readonly when?: ConditionTest;
+  /** Only works on a throw that began with this pre-shot action (`prep.ts`). */
+  readonly requires?: PrepId;
   /** The golf-scored skill that decides how well this hook works. */
   readonly skill?: GolfSkill;
   /** Added to `value` for every stroke better than a beginner in `skill` (higher skill, bigger benefit). */
@@ -36,6 +39,21 @@ export type Item = ItemSummary & {
 const sun: ConditionTest = { timeOfDay: ['day'], maxRain: 0 };
 const rain: ConditionTest = { minRain: 1 };
 
+/** Added 2026-12-01 on the user's request (`ideas/gear-rangefinder.md` is a draft). */
+const rangefinder: Item = {
+  id: 'rangefinder',
+  name: 'Rangefinder',
+  slot: 'hands',
+  price: 40,
+  weight: 0.6,
+  description: 'Know exactly how far it is.',
+  hooks: [
+    { roll: 'release', kind: 'chance', value: 4, label: 'exact distance', requires: 'range-find' },
+    { roll: 'release', kind: 'scatter', value: -6, label: 'steady aim', requires: 'range-find' },
+  ],
+  tradeOff: 'Using it costs action points, and the weight counts against what you can carry.',
+};
+
 export const catalogue: readonly Item[] = [
   {
     id: 'chalk-bag',
@@ -45,11 +63,18 @@ export const catalogue: readonly Item[] = [
     weight: 1,
     description: 'Dry hands for wet and sweaty days.',
     hooks: [
-      { roll: 'release', kind: 'chance', value: 4, label: 'dry grip', when: rain },
-      { roll: 'putt', kind: 'chance', value: 3, label: 'no sweat', when: { minTemperature: 25 } },
+      { roll: 'release', kind: 'chance', value: 4, label: 'dry grip', when: rain, requires: 'chalk-up' },
+      {
+        roll: 'putt',
+        kind: 'chance',
+        value: 3,
+        label: 'no sweat',
+        when: { minTemperature: 25 },
+        requires: 'chalk-up',
+      },
       { roll: 'release', kind: 'distance', value: -2, label: 'extra weight' },
     ],
-    tradeOff: 'A heavy bag costs a little range, and will cost action time once the shot clock exists.',
+    tradeOff: 'A heavy bag costs a little range, and chalking up costs action points.',
   },
   {
     id: 'cap',
@@ -127,6 +152,7 @@ export const catalogue: readonly Item[] = [
     ],
     tradeOff: 'A beginner trips over the grip. Slippery ground will be worse once surfaces matter.',
   },
+  rangefinder,
 ];
 
 export const itemById = (id: ItemId): Item | undefined => catalogue.find((item) => item.id === id);
@@ -209,6 +235,7 @@ export const gearModifiers = (character: Character): readonly Modifier[] =>
         label: `${item.name} (${hook.label}${backfires ? ', backfires' : ''})`,
         value,
         ...(hook.when ? { when: hook.when } : {}),
+        ...(hook.requires ? { requires: hook.requires } : {}),
       };
     }),
   );
@@ -232,12 +259,15 @@ const hookText = (hook: ItemHook): string => {
       : hook.kind === 'distance'
         ? `${signed(hook.value)}% ${hook.roll === 'roll' ? 'roll-out' : 'range'}`
         : `${signed(hook.value)}% scatter on ${rollWords[hook.roll]}`;
+  const needs = hook.requires
+    ? ` after ${prepById(hook.requires)?.label.toLowerCase() ?? hook.requires}`
+    : '';
   const skill =
     hook.perStroke && hook.skill ? `, ${signed(hook.perStroke)} per stroke better ${hook.skill}` : '';
   const backfire = hook.backfire
     ? `, but ${signed(hook.backfire.value)}${hook.kind === 'chance' ? '' : '%'} while your ${hook.skill} is above par`
     : '';
-  return `${what}${when} (${hook.label})${skill}${backfire}`;
+  return `${what}${when} (${hook.label})${needs}${skill}${backfire}`;
 };
 
 /** Tooltip lines generated from the hooks, so the text never drifts from the rules. */

@@ -11,12 +11,16 @@ import {
   basketZoneContact,
   basketZoneLabel,
   basketZones,
+  canPrep,
   checkAction,
   describeConditionsAt,
   distanceToBasket,
   holeResultLabel,
   lineBulge,
   lineLabels,
+  type PrepId,
+  perceptionWith,
+  preps,
   previewChance,
   previewClock,
   previewReasons,
@@ -200,7 +204,7 @@ $effect(() => {
 
 // Weather you can see (rain, wind lines) follows the round's conditions and what the player notices.
 $effect(() => {
-  canvas?.setWeather(round.conditions, round.player.perception ?? 2);
+  canvas?.setWeather(round.conditions, perceptionWith(round.player, round.prep));
 });
 
 // Tell the course shell where the disc is, so a reload can put it back.
@@ -269,6 +273,14 @@ const onGroundClick = (point: Vec2) => {
       : undefined;
 };
 
+/** Pre-shot actions the worn gear allows. */
+const availablePreps = $derived(preps.filter((spec) => canPrep(round.player, spec.id)));
+const doPrep = (id: PrepId) => {
+  const result = apply(round, { type: 'prep', prep: id });
+  round = result.state;
+  lastEvents = result.events;
+};
+
 const doThrow = async () => {
   if (!canThrow || !action) return;
   const result = apply(round, action);
@@ -299,7 +311,7 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
   <h1>{courseName}</h1>
   <p>Hole {holeNumber} of {holeCount} · Par {hole.par} · Strokes {round.strokes}</p>
   <p>{Math.round(distanceToBasket(round))} m to the basket</p>
-  <p class="hint">{describeConditionsAt(round.conditions, round.player.perception ?? 2)}</p>
+  <p class="hint">{describeConditionsAt(round.conditions, perceptionWith(round.player, round.prep))}</p>
 
   <div class="row" role="group" aria-label="Camera view">
     {#each views as view (view.name)}
@@ -309,6 +321,24 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
     {/each}
   </div>
   <p class="hint">Drag to orbit · right-drag or WASD/arrows to pan · scroll to zoom</p>
+
+  {#if playing && availablePreps.length > 0}
+    <div class="row" role="group" aria-label="Before the throw">
+      {#each availablePreps as spec (spec.id)}
+        {@const done = round.prep?.includes(spec.id) ?? false}
+        {@const verdict = checkAction(round, { type: 'prep', prep: spec.id })}
+        <button
+          type="button"
+          class:active={done}
+          disabled={!verdict.allowed}
+          title={verdict.allowed ? spec.blurb : verdict.why}
+          onclick={() => doPrep(spec.id)}
+        >
+          {spec.label} <small>{done ? 'done' : `${spec.ap} AP`}</small>
+        </button>
+      {/each}
+    </div>
+  {/if}
 
   {#if round.status === 'holed'}
     <p class="result" in:fly={{ y: 8, duration: 250 }}>
@@ -407,13 +437,13 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
       </div>
     {/if}
     {#if mode === 'standard' && target}
-      <p class="status">Standard Shot, {distanceTo(target)} m: clean release {chance}%{#if clock} · {clock.cost} of {clock.budget} AP, {clock.remaining} left{/if}</p>
+      <p class="status">Standard Shot, {distanceTo(target)} m: clean release {chance}%{#if clock} · {clock.spent + clock.cost} of {clock.budget} AP, {clock.remaining} left{/if}</p>
       <button type="button" onclick={doThrow} disabled={!canThrow}>Throw</button>
     {:else if mode === 'standard'}
       <p class="status">Click the ground to aim.</p>
     {:else if planned}
       <p class="status">
-        {shapeLabel} into {plannedName}, {distanceTo(planned.target)} m: clean release {chance}%{#if clock} · {clock.cost} of {clock.budget} AP, {clock.remaining} left{/if}
+        {shapeLabel} into {plannedName}, {distanceTo(planned.target)} m: clean release {chance}%{#if clock} · {clock.spent + clock.cost} of {clock.budget} AP, {clock.remaining} left{/if}
       </p>
       <button type="button" onclick={doThrow} disabled={!canThrow}>Throw</button>
     {:else}

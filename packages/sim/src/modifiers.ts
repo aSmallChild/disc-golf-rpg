@@ -2,6 +2,7 @@ import type { Hole, Vec2 } from '@dgrpg/course-format';
 import { type Conditions, type ConditionTest, conditionHolds } from './conditions.ts';
 import type { Reason } from './events.ts';
 import type { Player } from './player.ts';
+import { hasPrep, type PrepId } from './prep.ts';
 
 /**
  * Every chance is a list of modifiers. Sources (the roll's own base rule, the character's
@@ -26,6 +27,8 @@ export type Modifier = {
   readonly value: number;
   /** Only applies while this holds (rain, sun, heat). Missing means always. */
   readonly when?: ConditionTest;
+  /** Only applies on a throw that had this pre-shot action first (`prep.ts`). */
+  readonly requires?: PrepId;
 };
 
 /** Anything a source may want to look at. The hole and conditions are optional so previews work without them. */
@@ -34,6 +37,8 @@ export type RollEnv = {
   readonly conditions?: Conditions;
   /** Which throw of the hole this is (strokes so far), so gusts change over a hole. */
   readonly throwIndex?: number;
+  /** Pre-shot actions done before this throw. */
+  readonly prep?: readonly PrepId[];
 };
 
 export type RollContext = {
@@ -67,7 +72,12 @@ export const scaledBy = (base: number, percent: number): number => base * (1 + p
 /** Modifiers the character carries (attributes, skills, gear), stored on the `Player` as plain data. */
 export const characterSource: ModifierSource = (ctx) =>
   (ctx.player.rules ?? [])
-    .filter((rule) => rule.roll === ctx.roll && conditionHolds(rule.when, ctx.env.conditions))
+    .filter(
+      (rule) =>
+        rule.roll === ctx.roll &&
+        conditionHolds(rule.when, ctx.env.conditions) &&
+        (rule.requires === undefined || hasPrep(ctx.env.prep, rule.requires)),
+    )
     .map((rule) => (rule.when && (ctx.player.perception ?? 2) === 0 ? vaguely(rule) : rule));
 
 /** A rule that only applies in some weather would reveal it, so it is named without the weather. */

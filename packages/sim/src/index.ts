@@ -13,6 +13,7 @@ export * from './luck.ts';
 export * from './modifiers.ts';
 export * from './planned.ts';
 export * from './player.ts';
+export * from './prep.ts';
 export * from './putt.ts';
 export * from './rng.ts';
 export * from './round.ts';
