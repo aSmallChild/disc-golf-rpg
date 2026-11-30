@@ -13,8 +13,8 @@ The sim, renderer, menus, career prototype, saves and three hand-built holes exi
 ## Ready (max 5, in order)
 | # | Card | Size | Why now |
 |---|---|---|---|
-| 1 | [browser-performance](notes/browser-performance.md) | S | the game is too slow to judge; needs your hardware answers |
-| 2 | [engine-tags](notes/engine-tags.md) | L | one mechanism for skills, gear, weather and conditions; steps 1 to 6 keep behaviour unchanged (golden tests) |
+| 1 | [browser-performance](notes/browser-performance.md) (load bug fixed; steady-state fps still unmeasured in Firefox) | S | needs a frame-time overlay and your Firefox numbers |
+| 2 | [engine-tags](notes/engine-tags.md) (steps 1 and 2 built: engine and parity tests) | L | next: step 3, weather and conditions as effects |
 | 3 | engine-docs (write `docs/engine.md`: loop, glossary, one worked example) | S | the agents' and your single reference; after engine-tags step 3 |
 | 4 | [shot-clock-ap](notes/shot-clock-ap.md) | M | first mechanic written purely as effects (`cost` hook); after engine-tags step 8 |
 
