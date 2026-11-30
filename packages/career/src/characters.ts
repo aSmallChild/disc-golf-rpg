@@ -1,4 +1,4 @@
-/** Pure operations over the list of saved characters (`plans/notes/b2-character-and-course-select.md`). */
+/** Pure operations over the list of saved characters (`plans/archive/notes/b2-character-and-course-select.md`). */
 import { type Character, newCharacter } from '@dgrpg/sim';
 import { careerData } from './data.ts';
 

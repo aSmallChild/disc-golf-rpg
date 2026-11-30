@@ -12,7 +12,7 @@ One player-neutral desirability value per position on a hole, from distance (uph
 
 ## Source ideas
 - `ideas/course-generation.md` (accepted, status `clarify`): desirability definition and uses (session 2 and 3 decisions). When it is computed is an implementation choice.
-- `ideas/luck.md`: luck steers collisions toward good zones (todo-intake T-15, not accepted yet).
+- `ideas/luck.md`: luck steers collisions toward good zones (T-15, not accepted yet).
 
 ## Why it is not on the critical path
 Bots v1 and luck v1 work with distance and chance only. This improves them later. Blocked because the course-generation review still has open items CG-28, CG-31, CG-40 to CG-42 (`ideas/review/course-generation.md`).

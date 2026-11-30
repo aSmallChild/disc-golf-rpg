@@ -1,6 +1,6 @@
 /**
  * Shared contract between development path A (systems) and path B (menus and career).
- * See `plans/notes/character-contract.md`. Path A owns this file and may add fields.
+ * See `plans/archive/notes/character-contract.md`. Path A owns this file and may add fields.
  * Renaming or removing a field needs a note update, because path B builds screens on it.
  */
 

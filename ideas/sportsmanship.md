@@ -10,4 +10,4 @@ Source: todo.md (T-81).
 
 You are supportive of your opponents. They have a positive view of you, which improves your composure. The user wants one more way for this to tie into the game.
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

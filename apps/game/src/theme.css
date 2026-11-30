@@ -108,7 +108,9 @@ body,
 
 @media (prefers-reduced-motion: reduce) {
   * {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat component styles */
     transition: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat component styles */
     animation: none !important;
   }
 }

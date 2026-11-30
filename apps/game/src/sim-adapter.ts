@@ -1,6 +1,6 @@
 /**
  * The one seam between the menus and path A's systems. It used to re-export fixtures; since the
- * two paths merged it re-exports the real `@dgrpg/sim` functions (`plans/notes/character-contract.md`).
+ * two paths merged it re-exports the real `@dgrpg/sim` functions (`plans/archive/notes/character-contract.md`).
  */
 export {
   buySkill,

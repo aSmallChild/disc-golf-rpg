@@ -12,4 +12,4 @@ Source: todo.md (T-41).
 - A sip, especially on a hot day, calms nerves.
 - Has an active ability. It may not always be in use: left in the backpack it gives a passive benefit.
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

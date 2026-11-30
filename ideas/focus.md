@@ -10,4 +10,4 @@ Source: todo.md (T-27).
 
 Open question: is Focus an attribute or a meter? Getting distracted reduces the chance of success.
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

@@ -12,4 +12,4 @@ The player humbly accepts that despite all their skill (or luck) they are not th
 - Primary: helps composure. Bad outcomes hurt composure less. Prevents meltdowns.
 - Secondary: can have the same effect as luck.
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

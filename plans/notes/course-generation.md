@@ -8,13 +8,18 @@ depends-on: [course-files, course-desirability]
 # Course generation: staged development flow
 
 ## Goal
-Generate holes into the shared course format, seeded and deterministic, with themes and proposed aim regions. Built in small gated stages by the `dgrpg-coursegen` agent so each session ships one tested piece and stops at user decisions.
+Generate holes into the shared course format, seeded and deterministic, with themes and proposed aim regions. Built in small gated stages, one stage per card, using the standard flow in `.kiro/steering/workflow.md`.
 
 ## How to run it
-- Agent: `.kiro/agents/dgrpg-coursegen.json` (shell approvals as `dgrpg-dev`).
-- Loop: `.kiro/skills/course-generation-dev/SKILL.md` (workflow 3).
-- Start a session with: "Run workflow 3." The agent picks the first `ready` stage, or reports the blocking gate.
-- The user asked for this flow on 2026-11-30. Until then `tech.md` said not to build generation unprompted. Lane: Ready, but not on the critical path. It does not block the game loop.
+Parked: nothing here is built unless the user asks. When asked, each stage is one card in the standard flow (tests first, `pnpm check`). Extra rules for this work, kept from the retired course-generation flow:
+- Pick the first stage whose status is `ready`. If none, report which gate blocks the first `blocked` stage and what the user must decide.
+- A gate is met only if the review row in `ideas/review/course-generation.md` says `accepted` (or the dependency note is `done`). Never decide an open row.
+- Generated output is a normal `Course` in the shared format: it passes `parseCourse` and loads like a hand-built course.
+- Seeded and deterministic: same seed and params give identical output, tested. Seeded `Rng` passed explicitly, no `Math.random`, no `Date.now`. Analysis and generation use their own fixed seeds and never touch a player's round RNG.
+- Bump `COURSE_FORMAT_VERSION` only in the single bundled change CG-F1, with a migration.
+- `packages/course-gen` is approved (user, 2026-11-30): depends on `course-format` and `sim`, only `apps/*` import it. No other new package.
+- No editor UI here (`plans/notes/course-editor.md`).
+- Stop and ask when a gate needs an unanswered row (CG-28, CG-31, CG-40 to CG-42), when a stage would change an accepted rule, or when an analysis step measures over 2 s for one hole at 2 m cells.
 
 ## Source ideas
 - `ideas/course-generation.md` (accepted): same format as hand-built (ACCEPTED), themes driven by conditions (ACCEPTED), regions proposed from connected high-desirability areas (CG-25), desirability is one player-neutral value per cell (CG-10 to CG-13), accepted order: ground behaves (CG-C1, CG-C2) before the heatmap.

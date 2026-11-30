@@ -14,4 +14,4 @@ Source: todo.md (T-53). The user asked for a better name; not 100% serious.
 - Costs half an action point. The effect wears off if the throw is not the very next thing, unless the skill is maxed out.
 - Sometimes a little good luck is blown onto the fingers. That lasts the rest of the turn.
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

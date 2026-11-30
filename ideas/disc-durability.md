@@ -14,4 +14,4 @@ Source: todo.md (T-63).
 - With luck, a landing on a bad surface may cause no damage or reduced damage. With accuracy, skill avoids such landings.
 - A deliberate technical shot (tombstone into a road) counts as deliberate, causes a lot of damage, and significantly reduces the disc's stability.
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

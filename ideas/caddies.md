@@ -13,4 +13,4 @@ Source: todo.md (T-30). A skill unlock.
 - Luck and composure can find you a caddy even with low skill.
 - Caddies can have a positive effect on nerves or composure.
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

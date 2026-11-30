@@ -4,7 +4,7 @@ import { BufferAttribute, BufferGeometry, Group, LineBasicMaterial, LineSegments
 import { palette } from './palette.ts';
 
 /**
- * Weather visuals (`plans/notes/a4-weather-v1.md`). Rain is always visible: anyone sees it fall.
+ * Weather visuals (`plans/archive/notes/a4-weather-v1.md`). Rain is always visible: anyone sees it fall.
  * Wind lines only show at the top perception level, because noticing the wind is what Perception is for.
  * Nothing here decides an outcome; the sim already rolled it.
  */

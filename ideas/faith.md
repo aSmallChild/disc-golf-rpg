@@ -12,4 +12,4 @@ An attribute. It scales Pray and how much disc names affect you.
 - Low faith: putts fall short or hit the basket low. Angle control suffers (hyzers come out flat or even anhyzer). The player doesn't believe the shot is possible, so they can't even think through how to do it.
 - Faith rises slowly as the player sees their own success. It drops temporarily after failure.
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

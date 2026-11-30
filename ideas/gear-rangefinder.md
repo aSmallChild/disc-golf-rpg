@@ -13,4 +13,4 @@ Source: todo.md (T-13, T-40).
 - Effectiveness scales with intelligence and perception.
 - Besides more information, it makes the player more likely to achieve the intended outcome (hit the circle they now see).
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

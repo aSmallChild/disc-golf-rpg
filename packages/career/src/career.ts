@@ -1,5 +1,5 @@
 /**
- * Career model (`plans/notes/b6-career-mode.md`): seasons of events, divisions, prize pools.
+ * Career model (`plans/archive/notes/b6-career-mode.md`): seasons of events, divisions, prize pools.
  * Pure and deterministic from the seeds passed in. Bots are statistical, not played out.
  * Blocked on user decisions about bots and tournaments (both ideas are drafts), so this is
  * the pure model only.

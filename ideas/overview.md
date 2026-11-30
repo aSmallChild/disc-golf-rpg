@@ -1,13 +1,13 @@
 ---
 tags: []
 status: draft
-related: [README.md, review-todo.md]
+related: [README.md]
 ---
 # Ideas Overview (review progress)
 
-One page that shows where every idea stands in review. Maintained by the **idea-overview** skill (`.kiro/skills/idea-overview/SKILL.md`). Only the user accepts or rejects. AI keeps this page, the tags and the counts up to date.
+One page that shows where every idea stands in review. Maintained by the planner (`.kiro/skills/planning/SKILL.md`). Only the user accepts or rejects. AI keeps this page, the tags and the counts up to date.
 
-Last updated: 2026-11-30 (tidy pass: links, tags, flags. Plan column filled by the first planning round, see [../plans/overview.md](../plans/overview.md)). Readiness for implementation planning: [review/planning-readiness.md](review/planning-readiness.md).
+Last updated: 2026-11-30 (tidy pass: links, tags, flags. Plan column filled by the first planning round, see [../plans/overview.md](../plans/overview.md)).
 
 ## Totals
 | Status | Count |
@@ -27,15 +27,15 @@ Ordered by how much it unblocks. Each is a decision for you, not for AI.
 3. **Shot types**: Planned Shot lines, heights and throw types already exist in code. The idea file has not caught up.
 4. **Disc schema** (with durability, familiarity, brands): the sim has `disc.ts` with 6 lines and no disc data.
 5. **Skill progression** and **Progression lenses**: don't build the tree before you review these.
-6. **Accepted ideas that need numbers** (nerve-meter, tilt-anger, luck, shot-clock, skill-scoring, weather, player-stats): see [review/planning-readiness.md](review/planning-readiness.md) for the specific question per idea.
+6. **Accepted ideas that need numbers** (nerve-meter, tilt-anger, luck, shot-clock, skill-scoring, weather, player-stats). Each needs the user's numbers or a decision before it becomes a card.
 
 ## Housekeeping flags (AI found, user decides)
 - `weather.md` is `accepted` in its frontmatter (changed in the working copy, not yet committed). Its tags are `perception` (the user's own, now listed in the README vocabulary as a *(suggestion)* row) and `overarching-mechanic` *(suggestion, added in the tidy pass)*. Please confirm both.
 - `player-stats.md` was missing links. *(suggestion)* links added: `skill-feedback.md`, `character-stats.md`, `luck.md`, `skill-scoring.md`, `disc-loss-and-economy.md`. Its tag `design-principle` fits loosely.
-- All links added in the tidy pass are *(suggestion)* until confirmed. See [review/link-map.md](review/link-map.md).
+- All links added in the tidy pass are *(suggestion)* until confirmed.
 - Every idea now has 2 or more links (lowest: 3).
 - `ground-surfaces.md` still says discs may float in water. CG-24 says they do not.
-- Of the 11 accepted ideas, 2 are planning-ready (aimed-shots, skill-feedback), plus the rule item-design-principle. The rest need numbers or a decision. See [review/planning-readiness.md](review/planning-readiness.md).
+- Of the 11 accepted ideas, 2 are planning-ready (aimed-shots, skill-feedback), plus the rule item-design-principle. The rest need numbers or a decision.
 
 ## Accepted
 | Idea | Tags | Links | Plan | Note |
@@ -48,7 +48,7 @@ Ordered by how much it unblocks. Each is a decision for you, not for AI.
 | [aimed-shots](aimed-shots.md) | core-loop | 5 | built (v1); AP cost in [shot-clock-ap](../plans/notes/shot-clock-ap.md) | Planned putt/upshot/drive, lines, heights exist. Aim-circle notes T-10 to T-13 pending |
 | [shot-clock](shot-clock.md) | core-loop | 6 | [shot-clock-ap](../plans/notes/shot-clock-ap.md) | No action points in sim yet |
 | [skill-feedback](skill-feedback.md) | core-loop | 5 | built (v1); continue in [round-log-and-tone](../plans/notes/round-log-and-tone.md) (must) | `Reason` breakdown shown in `Reasons.svelte`. Log tone T-18 pending |
-| [course-generation](course-generation.md) | content-pipeline | 6 | [course-files](../plans/notes/course-files.md) (critical); nice: [course-editor](../plans/notes/course-editor.md), [course-desirability](../plans/notes/course-desirability.md), [course-generation](../plans/notes/course-generation.md) (staged dev flow, agent dgrpg-coursegen) | Status `clarify`: see list above |
+| [course-generation](course-generation.md) | content-pipeline | 6 | [course-files](../plans/notes/course-files.md) (critical); nice: [course-editor](../plans/notes/course-editor.md), [course-desirability](../plans/notes/course-desirability.md), [course-generation](../plans/notes/course-generation.md) (staged stages and gates, parked) | Status `clarify`: see list above |
 | [weather](weather.md) | perception, overarching-mechanic | 8 | not set here | Wind engine, rain, snow, lightning. Status read from the file, please confirm |
 | [player-stats](player-stats.md) | design-principle | 5 | [player-stats-v1](../plans/notes/player-stats-v1.md), [local-saves](../plans/notes/local-saves.md) | Links added *(suggestion)* |
 
@@ -114,7 +114,7 @@ Ordered by how much it unblocks. Each is a decision for you, not for AI.
 | [multiplayer](multiplayer.md) | 4 | | Links added *(suggestion)* |
 
 ## Brain-dump coverage
-`todo.md` items are tracked in [review/todo-intake.md](review/todo-intake.md). Groups still all `todo`: skill points, attributes, caddies, gear, actions, discs, social/mental, flight shapes.
+Groups of `todo.md` items still all `todo`: skill points, attributes, caddies, gear, actions, discs, social/mental, flight shapes.
 
 ## How this file is kept current
 See the skill. Short version: after any change to an idea's `status`, `tags` or `related`, update its row and the totals here, then the README index.

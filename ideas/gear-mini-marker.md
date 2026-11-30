@@ -12,4 +12,4 @@ Source: todo.md (T-52).
 - When marking in anger, the mini may be thrown hard at the ground. It still marks the lie.
 - This momentarily lowers composure, and the loss is recovered if the putt or shot is successful.
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

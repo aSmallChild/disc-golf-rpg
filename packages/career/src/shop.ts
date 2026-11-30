@@ -1,4 +1,4 @@
-/** Gear shop (`plans/notes/b4-shop.md`). Pure functions over `Character` and the catalogue. */
+/** Gear shop (`plans/archive/notes/b4-shop.md`). Pure functions over `Character` and the catalogue. */
 import type { Character, ItemId, ItemSummary } from '@dgrpg/sim';
 import type { Denied } from './characters.ts';
 import { careerData } from './data.ts';

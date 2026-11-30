@@ -1,6 +1,6 @@
 /**
  * Named loadouts: a UI-level addition stored beside the character, so `Character` in sim is not
- * changed (`plans/notes/b3-skills-inventory-loadout-screens.md`).
+ * changed (`plans/archive/notes/b3-skills-inventory-loadout-screens.md`).
  */
 import type { Loadout } from '@dgrpg/sim';
 

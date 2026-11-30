@@ -13,4 +13,4 @@ Source: todo.md (T-50, T-51).
 - With too little intelligence it may or may not work.
 - If the shot fails and composure is already bad, a peak of anger can show as destroying the unused disc left on the ground, folding it in half. A non-meltdown version: slapping a thigh or clapping hands.
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

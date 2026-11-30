@@ -1,6 +1,6 @@
 # Review: Course Design and Generation
 
-Current focus. Source: `ideas/course-generation.md`, `todo.md` (T-14, T-15, T-90), `docs/plan.md`, `.kiro/steering/course-format.md`.
+Current focus. Source: `ideas/course-generation.md`, `todo.md` (T-14, T-15, T-90), `docs/plan.md`.
 Already accepted by the user: build courses by hand first; generated courses use the same format as hand-built ones; themes driven by conditions.
 Everything else below is a question for the user. Each item needs 2+ links to other mechanics.
 

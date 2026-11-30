@@ -10,4 +10,4 @@ Source: todo.md (T-43).
 
 Help prevent foot faults and slipping while throwing. Interacts with perception and dexterity.
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

@@ -21,4 +21,4 @@ Source: todo.md (T-65, T-66, T-67).
 - Sciency names suit technical planned or aimed shots.
 - Neutral names (DD3) suit standard shots.
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

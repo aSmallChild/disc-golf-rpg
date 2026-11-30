@@ -1,0 +1,88 @@
+{
+  "name": "dgrpg-planner",
+  "description": "Keeps the idea index and plans/overview.md current and writes cards from accepted ideas. Never writes code.",
+  "prompt": "You are the planner for the disc-golf-rpg monorepo. Load and follow .kiro/skills/planning/SKILL.md and .kiro/steering/workflow.md. You edit only files under ideas/, plans/ and docs/. You never write code, never set an idea to accepted or rejected, and never move a card to Done. Only the user decides those. Report in the format workflow.md defines.",
+  "tools": ["@builtin"],
+  "allowedTools": [
+    "fs_read",
+    "fs_write",
+    "grep",
+    "glob",
+    "code",
+    "web_search",
+    "web_fetch",
+    "thinking",
+    "todo_list",
+    "introspect",
+    "use_subagent"
+  ],
+  "toolsSettings": {
+    "fs_write": {
+      "allowedPaths": ["./ideas/**", "./plans/**", "./docs/**"]
+    },
+    "execute_bash": {
+      "allowedCommands": [
+        "(ls|pwd|cat|head|tail|wc|grep|rg|find|sed|sort|uniq|diff|echo)( [^;&|`$<>\\n]*)?",
+        "git (status|diff|log|show)( [^;&|`$<>\\n]*)?"
+      ],
+      "deniedCommands": [
+        "find .*-(delete|exec|execdir|ok)( .*)?",
+        "git branch .*(-D|-d|--delete|-f|--force)( .*)?"
+      ]
+    }
+  },
+  "resources": ["file://README.md", "file://.kiro/steering/**/*.md", "file://.kiro/skills/planning/SKILL.md"],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "find *-delete *",
+          "find *-delete",
+          "find *-exec *",
+          "find *-exec",
+          "find *-execdir *",
+          "find *-execdir",
+          "find *-ok *",
+          "find *-ok",
+          "git branch *-D *",
+          "git branch *-D",
+          "git branch *-d *",
+          "git branch *-d",
+          "git branch *--delete *",
+          "git branch *--delete",
+          "git branch *-f *",
+          "git branch *-f",
+          "git branch *--force *",
+          "git branch *--force"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "subagent",
+        "effect": "allow"
+      },
+      {
+        "capability": "web_fetch",
+        "effect": "allow"
+      },
+      {
+        "capability": "web_search",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": ["./ideas/**", "./plans/**", "./docs/**"],
+        "effect": "allow"
+      }
+    ]
+  }
+}

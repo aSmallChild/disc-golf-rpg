@@ -4,9 +4,8 @@ One idea per file. Frontmatter holds `tags`, `status`, `review`, `related`. `rev
 *(suggestion)* marks AI-added content.
 
 ## Review tracking (not ideas)
-- [overview.md](overview.md): one-page review progress (status, tags, links, blockers). Kept by the `idea-overview` skill.
-- [review-todo.md](review-todo.md): high-level to-do for reviewing all ideas. The user resets it now and then.
-- [review/](review/): granular lists (`course-generation.md`, `todo-intake.md`, `link-map.md`, `planning-readiness.md`). Rule: every idea links to at least two other mechanics.
+- [overview.md](overview.md): one-page review progress (status, tags, links, blockers). Kept by the planner (`.kiro/skills/planning/SKILL.md`).
+- [review/](review/): granular lists (`course-generation.md`). Rule: every idea links to at least two other mechanics.
 
 ## Status
 - `draft`: captured, not reviewed.

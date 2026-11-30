@@ -16,4 +16,4 @@ Source: todo.md (T-60, T-61, T-62). Task: design a schema/data structure for dis
 - Not required for the effect. A disc can skip without the attribute, but a disc with it gets a boost to skip distance or to the minimum chance of a skip or minimum skip distance.
 - As everywhere in the game: physically plausible and convincing to look at, but decided (or at least influenced) by game mechanics.
 
-*(suggestion)* Links in `related` are proposed, not confirmed. See `review/todo-intake.md`.
+*(suggestion)* Links in `related` are proposed, not confirmed.

@@ -1,5 +1,5 @@
 /**
- * The gear a player takes onto the course (`plans/notes/b3-skills-inventory-loadout-screens.md`).
+ * The gear a player takes onto the course (`plans/archive/notes/b3-skills-inventory-loadout-screens.md`).
  * User rule (2026-11-30): two loadouts can be toggled during a round, and between holes the player
  * may change what they wear, but only from the gear they brought with them.
  * Assumption: "brought" is every item in the two chosen loadouts.

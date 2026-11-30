@@ -23,13 +23,12 @@ Packages export TypeScript source directly (`"exports": { ".": "./src/index.ts" 
 - TypeScript 6 (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`). TS 7 is blocked until svelte-check supports it.
 - Vitest (root `vitest.config.ts`, projects = `packages/*`). Tests sit next to source as `*.test.ts`.
 - Biome for lint + format. Markdown is excluded so docs and ideas aren't reformatted.
-- Commands: `pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm build`.
+- Commands: `pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm build`, and `pnpm check` (typecheck, lint, test and build in one go; it must pass before a card moves to Review).
 
 ## Functional programming (user preference)
 - Prefer pure functions and plain readonly data (`type` + `readonly`). No classes in our own code.
 - No mutation of inputs. Return new values (`{ ...state, x }`, `map`/`filter`/`reduce`).
 - Pass state explicitly. Stateful things (like the RNG) return `[value, nextState]` tuples.
-- Use `const` everywhere. Local mutation only when unavoidable for performance, and kept inside a function.
 - Side effects (DOM, Three.js, storage, time) live at the edges in thin modules that expose functions and return disposers.
 - Three.js is object-oriented by nature. Contain it in `packages/renderer` behind functions like `mountHoleView(canvas, hole) -> { dispose }`.
 - Prefer discriminated unions over flags or inheritance.

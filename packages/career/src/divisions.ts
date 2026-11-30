@@ -1,5 +1,5 @@
 /**
- * Career data (`plans/notes/b6-career-mode.md`). Everything here is a *(suggestion)*:
+ * Career data (`plans/archive/notes/b6-career-mode.md`). Everything here is a *(suggestion)*:
  * `ideas/tournaments.md` is a draft, so division count, fees, pools and bot skill are placeholders
  * kept in one place for the user to change.
  */
