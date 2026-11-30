@@ -2,6 +2,7 @@ import type { Character, SkillId } from './character.ts';
 import { type Modifier, type ModifierKind, modifier, type RollKind } from './modifiers.ts';
 import type { Refusal } from './planned.ts';
 import type { PlannedShotKind, ShotHeight, ThrowLine, ThrowType } from './player.ts';
+import { type TrainingKey, trainingName } from './training.ts';
 import { SKILL_POINTS_PER_STROKE, STARTING_SKILL } from './tuning.ts';
 
 /**
@@ -17,6 +18,8 @@ export type SkillEffect =
   | { readonly type: 'unlock'; readonly what: 'line'; readonly value: ThrowLine }
   | { readonly type: 'unlock'; readonly what: 'throwType'; readonly value: ThrowType }
   | { readonly type: 'unlock'; readonly what: 'shotHeight'; readonly value: ShotHeight }
+  /** Turns a learned shot part into a bonus instead of just no penalty (`training.ts`). */
+  | { readonly type: 'master'; readonly key: TrainingKey }
   /** Moves a golf-scored skill by `steps` strokes (-1 is one stroke better). */
   | { readonly type: 'skill'; readonly skill: GolfSkill; readonly steps: number }
   | {
@@ -44,6 +47,17 @@ const unlockNode = (
   effect: Extract<SkillEffect, { type: 'unlock' }>,
   requires: readonly SkillId[] = [],
 ): SkillNode => ({ id, name, description, cost, requires, kind: 'unlock', effects: [effect] });
+
+/** Mastery of a learned shot part. Needs the node that teaches it. *(suggestion)* names and costs. */
+const masteryNode = (key: TrainingKey, learnedBy: SkillId, cost: number): SkillNode => ({
+  id: `mastery-${key.replace(':', '-')}`,
+  name: `${trainingName(key).replace(/^./, (letter) => letter.toUpperCase())} mastery`,
+  description: 'Practised until it is a strength: a bonus instead of just no penalty.',
+  cost,
+  requires: [learnedBy],
+  kind: 'chance',
+  effects: [{ type: 'master', key }],
+});
 
 const chanceNode = (
   id: SkillId,
@@ -102,6 +116,13 @@ export const skillTree: readonly SkillNode[] = [
     { type: 'unlock', what: 'shotHeight', value: 'low' },
     ['planned-upshot'],
   ),
+  masteryNode('kind:putt', 'planned-putt', 3),
+  masteryNode('kind:upshot', 'planned-upshot', 3),
+  masteryNode('kind:drive', 'planned-drive', 3),
+  masteryNode('line:hyzer', 'line-hyzer', 2),
+  masteryNode('line:anhyzer', 'line-anhyzer', 3),
+  masteryNode('throwType:forehand', 'throw-forehand', 3),
+  masteryNode('height:low', 'shot-low-ceiling', 3),
   chanceNode('driving-1', 'Driving I', 'One stroke better at driving.', 1, [
     { type: 'skill', skill: 'driving', steps: -1 },
   ]),
@@ -177,6 +198,7 @@ export type Unlocks = {
   readonly lines: readonly ThrowLine[];
   readonly throwTypes: readonly ThrowType[];
   readonly shotHeights: readonly ShotHeight[];
+  readonly mastered: readonly TrainingKey[];
 };
 
 /** What the character may do, always including the free basics. */
@@ -191,6 +213,7 @@ export const unlocksOf = (character: Character): Unlocks => {
     lines: ['straight', ...pick<ThrowLine>('line')],
     throwTypes: ['backhand', ...pick<ThrowType>('throwType')],
     shotHeights: ['normal', ...pick<ShotHeight>('shotHeight')],
+    mastered: effects.flatMap((effect) => (effect.type === 'master' ? [effect.key] : [])),
   };
 };
 

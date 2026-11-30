@@ -40,6 +40,8 @@ export const untrainedTuning = {
   line: 20,
   throwType: 20,
   height: 20,
+  /** Mastering what was learned gives this share of what not learning it cost: a birdie earns less than a bogey costs. */
+  masteryShare: 0.5,
   /** Aiming past the range: this base, plus this many points per whole range over, up to the cap. */
   beyondRangeBase: 10,
   beyondRangePerRange: 50,

@@ -23,7 +23,7 @@ import {
 } from './modifiers.ts';
 import type { Player } from './player.ts';
 import { nextFloat, nextGaussian, nextSign, type Rng, rollD100 } from './rng.ts';
-import { golfScoreLabel } from './scoring.ts';
+import { golfPoints, golfScoreLabel } from './scoring.ts';
 
 export type TreePart = 'trunk' | 'canopy';
 
@@ -141,7 +141,7 @@ const canopyBase =
       'chance',
       'skill:driving',
       `Driving skill (${golfScoreLabel(player.skills.driving)})`,
-      -player.skills.driving * 4,
+      golfPoints(player.skills.driving, 4),
     ),
     ...luckModifiers(player, 'canopy'),
   ];

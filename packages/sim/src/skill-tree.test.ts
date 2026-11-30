@@ -93,6 +93,7 @@ describe('what bought nodes do', () => {
       lines: ['straight'],
       throwTypes: ['backhand'],
       shotHeights: ['normal'],
+      mastered: [],
     });
     expect(
       unlocksOf(bought(beginnerCharacter, 'line-hyzer', 'line-anhyzer', 'throw-forehand')).lines,

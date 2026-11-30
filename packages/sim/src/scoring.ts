@@ -21,6 +21,16 @@ export const golfScoreLabel = (score: number): string => {
   return labels[clamped];
 };
 
+/**
+ * Share of a bad score's points that the same score below par gives back. In disc golf a bogey
+ * is a bigger set back than a birdie is an advantage. *(suggestion)* number.
+ */
+export const GOOD_SIDE_SHARE = 0.6;
+
+/** Chance points for a golf score: `step` per stroke over par, `GOOD_SIDE_SHARE` of that per stroke under. */
+export const golfPoints = (score: number, step: number): number =>
+  Math.round(score > 0 ? -score * step : -score * step * GOOD_SIDE_SHARE) || 0;
+
 /** "+2", "E" (even), "-1". */
 export const formatScore = (score: number): string =>
   score === 0 ? 'E' : score > 0 ? `+${score}` : `${score}`;

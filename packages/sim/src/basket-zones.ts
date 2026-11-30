@@ -17,8 +17,8 @@ import {
 import type { Player } from './player.ts';
 import type { PuttResolution } from './putt.ts';
 import { nextGaussian, nextRange, type Rng, rollD100 } from './rng.ts';
-import { golfScoreLabel } from './scoring.ts';
-import { untrainedKind } from './untrained.ts';
+import { golfPoints, golfScoreLabel } from './scoring.ts';
+import { trainingEffects } from './training.ts';
 import { weatherSource } from './weather.ts';
 
 /** Where a Big Brained Putt is aimed on (or under) the basket. */
@@ -84,13 +84,13 @@ const plannedPuttBase =
     return [
       putt(`zone:${zone}`, spec.label, spec.base),
       putt('putt:planned', 'Big Brained Putt (planned)', PLANNED_PUTT_BONUS),
-      ...untrainedKind(ctx.player, 'putt', 'Big Brained Putt').map((penalty) =>
-        putt(penalty.source, penalty.label, penalty.value),
+      ...trainingEffects(ctx.player, ['kind:putt']).map((effect) =>
+        putt(effect.source, effect.label, effect.value),
       ),
       putt(
         'skill:putting',
         `Putting skill (${golfScoreLabel(ctx.player.skills.putting)})`,
-        -ctx.player.skills.putting * SKILL_STEP,
+        golfPoints(ctx.player.skills.putting, SKILL_STEP),
       ),
       putt('distance', `Distance ${distance.toFixed(1)} m`, -Math.round(Math.max(0, distance - 2) * 7)),
     ];

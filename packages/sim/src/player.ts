@@ -1,5 +1,6 @@
 import { beginnerCharacter, playerFromCharacter, testerCharacter } from './character-player.ts';
 import type { Modifier } from './modifiers.ts';
+import type { TrainingKey } from './training.ts';
 
 /** Planned Shots are unlocked separately by throw length (`ideas/aimed-shots.md`). */
 export type PlannedShotKind = 'putt' | 'upshot' | 'drive';
@@ -39,6 +40,8 @@ export type Player = {
   readonly throwTypes: readonly ThrowType[];
   /** Which heights a Planned Shot can use. Normal is always there. */
   readonly shotHeights: readonly ShotHeight[];
+  /** What is mastered, out of what is learned: gives a bonus instead of just no penalty (`training.ts`). */
+  readonly mastered?: readonly TrainingKey[];
   /** How much of the weather the character notices (`attributes.ts`). Missing means everything. */
   readonly perception?: 0 | 1 | 2;
   /** Modifiers from the character's attributes, skills and gear, as plain data. */

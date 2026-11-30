@@ -12,8 +12,9 @@ Play feels sensible and every skill, item and condition can be tried in seconds.
 
 ## What changed
 1. **Nothing is locked** (user decision 2026-12-01, recorded in `ideas/aimed-shots.md`).
-   - Planned Shot kinds, lines, throw types and heights are always selectable. `Player.plannedShots`, `lines`, `throwTypes` and `shotHeights` now mean "learned". Not learned costs chance (`packages/sim/src/untrained.ts`): kind 45, line 20, throw type 20, height 20 points. All *(suggestion)*, in `untrainedTuning` (`tuning.ts`).
-   - Aiming past the range costs `10 + 50 per whole range over`, capped at 60 (was a flat 10). `beyondRangePenalty` in `untrained.ts`.
+   - Every Planned Shot kind, line, throw type and height is selectable, in three states (`packages/sim/src/training.ts`): **not learned** costs chance (kind 45, line 20, throw type 20, height 20 points), **learned** is par, **mastered** pays half of that back as a bonus. Mastery comes from new skill nodes (`mastery-kind-upshot`, ...), one per trainable part, each requiring the node that teaches it. `Player.plannedShots`, `lines`, `throwTypes`, `shotHeights` mean learned, `Player.mastered` means mastered. Numbers are in `untrainedTuning` (`tuning.ts`), all *(suggestion)*.
+   - **Lopsided golf scale** (user, 2026-12-01: a bogey costs more than a birdie earns). `golfPoints(score, step)` in `scoring.ts`: strokes over par cost `step` each, strokes under give back 0.6 of that (`GOOD_SIDE_SHARE`). Used by driving, putting and luck. Nobody starts below par, so beginner behaviour and golden hashes are unchanged.
+   - Aiming past the range costs `10 + 50 per whole range over`, capped at 60 (was a flat 10). `beyondRangePenalty` in `training.ts`.
    - Planned putts: `Untrained Big Brained Putt` (-45) in `basket-zones.ts`. Lay up is never penalised.
    - `checkPlannedShot(hole, lie, regionId, target)` and `checkPlannedPutt(hole, lie)` no longer look at the player. They still refuse: unknown region, target outside the region, a drive-length shot from inside circle 1 (use a putt), basket zones outside circle 1 or inside tap-in range.
    - Golden hashes in `golden.test.ts` changed on purpose (the beyond-range penalty is different).
@@ -33,9 +34,8 @@ Play feels sensible and every skill, item and condition can be tried in seconds.
 Untrained penalties, the beyond-range slope and cap, the view margin 0.8.
 
 ## Open questions for the user
-1. "Also the ..." ended there in your message. What was the fourth point?
-2. Should a skill *remove* the untrained penalty only (as now), or also add a bonus when trained?
-3. Should the cheat panel also edit golf-scored skills and luck directly (today they come from skill nodes)?
+1. Mastery nodes are my invention (names, costs 2 to 3, one per shot part, each needing the node that teaches it). Bonus is half of what not learning cost (`masteryShare` 0.5). The golf-scored skills (driving, putting, luck) give back 0.6 of what a bad score costs (`GOOD_SIDE_SHARE`). Right feel?
+2. Nothing in the tree gets driving or putting below par yet (the nodes stop at par), so the lopsided scale cannot be felt there until more skill nodes exist. Cheats can set the nodes you want; do you want nodes beyond par?
 
 ## Done when
 - [ ] You have played it and accept or change the numbers.

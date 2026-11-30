@@ -32,12 +32,12 @@ import {
   toReasons,
   totalOf,
 } from './modifiers.ts';
-import { plannedKindFor, plannedShotLabels } from './planned.ts';
-import type { Player, ShotHeight, ThrowLine, ThrowType } from './player.ts';
+import { plannedKindFor } from './planned.ts';
+import type { PlannedShotKind, Player, ShotHeight, ThrowLine, ThrowType } from './player.ts';
 import { nextGaussian, nextRange, nextSign, type Rng, rollD100 } from './rng.ts';
-import { golfScoreLabel } from './scoring.ts';
+import { golfPoints, golfScoreLabel } from './scoring.ts';
+import { beyondRangePenalty, type TrainingKey, trainingEffects } from './training.ts';
 import { clearOfTrunks, findContact, flyThroughTrees } from './trees.ts';
-import { beyondRangePenalty, untrainedKind, untrainedStyle } from './untrained.ts';
 import { weatherSource } from './weather.ts';
 
 const SKILL_STEP = 8;
@@ -74,6 +74,17 @@ const releaseLabels: Record<Release, string> = {
   wobbly: 'Wobbly release',
   shank: 'Shanked it',
 };
+
+/** What a Planned Shot draws on: its kind, and each part of its shape that is not the free basic. */
+const trainingKeysOf = (
+  style: Extract<ThrowStyle, { kind: 'planned' }>,
+  kind: PlannedShotKind,
+): readonly TrainingKey[] => [
+  `kind:${kind}`,
+  ...(style.line === 'straight' ? [] : [`line:${style.line}` as const]),
+  ...(style.throwType === 'backhand' ? [] : [`throwType:${style.throwType}` as const]),
+  ...(style.height === 'normal' ? [] : [`height:${style.height}` as const]),
+];
 
 const isLow = (style: ThrowStyle): boolean => style.kind === 'planned' && style.height === 'low';
 
@@ -121,7 +132,7 @@ const throwBase =
       release(
         'skill:driving',
         `Driving skill (${golfScoreLabel(player.skills.driving)})`,
-        -player.skills.driving * SKILL_STEP,
+        golfPoints(player.skills.driving, SKILL_STEP),
       ),
       release(
         'distance',
@@ -136,14 +147,9 @@ const throwBase =
             ...lineReasons[style.line].map((reason) =>
               release(`line:${style.line}`, reason.source, reason.value),
             ),
-            ...[
-              ...untrainedKind(
-                player,
-                plannedKindFor(lie, target),
-                plannedShotLabels[plannedKindFor(lie, target)],
-              ),
-              ...untrainedStyle(player, style.line, style.throwType, style.height),
-            ].map((penalty) => release(penalty.source, penalty.label, penalty.value)),
+            ...trainingEffects(player, trainingKeysOf(style, plannedKindFor(lie, target))).map((effect) =>
+              release(effect.source, effect.label, effect.value),
+            ),
           ]
         : []),
       ...(isLow(style) ? [release('shot:low', 'Low ceiling (hard to keep down)', -5)] : []),

@@ -1,6 +1,6 @@
 import { type Modifier, type ModifierSource, modifier, type RollKind } from './modifiers.ts';
 import type { Player } from './player.ts';
-import { golfScoreLabel } from './scoring.ts';
+import { golfPoints, golfScoreLabel } from './scoring.ts';
 
 /**
  * The one place luck acts on a roll (`ideas/luck.md`). Every roll that shows a chance asks
@@ -44,7 +44,7 @@ export const luckModifiers = (player: Player, roll: LuckRoll): readonly Modifier
           'chance',
           'luck',
           `Luck (${golfScoreLabel(player.luck)})`,
-          -player.luck * step,
+          golfPoints(player.luck, step),
         ),
       ];
 };

@@ -56,6 +56,7 @@ describe('playerFromCharacter', () => {
       lines: ['straight'],
       throwTypes: ['backhand'],
       shotHeights: ['normal'],
+      mastered: [],
       perception: 0,
       rules: [],
     });

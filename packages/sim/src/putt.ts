@@ -16,7 +16,7 @@ import {
 } from './modifiers.ts';
 import type { Player } from './player.ts';
 import { nextGaussian, nextRange, type Rng, rollD100 } from './rng.ts';
-import { golfScoreLabel } from './scoring.ts';
+import { golfPoints, golfScoreLabel } from './scoring.ts';
 import { weatherSource } from './weather.ts';
 
 /** Circle 1: inside this distance a Standard Shot becomes a putt at the basket. */
@@ -42,7 +42,7 @@ const puttBase =
       putt(
         'skill:putting',
         `Putting skill (${golfScoreLabel(ctx.player.skills.putting)})`,
-        -ctx.player.skills.putting * SKILL_STEP,
+        golfPoints(ctx.player.skills.putting, SKILL_STEP),
       ),
       putt('distance', `Distance ${distance.toFixed(1)} m`, -Math.round(Math.max(0, distance - 2) * 7)),
     ];

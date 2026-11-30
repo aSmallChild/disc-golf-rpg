@@ -18,7 +18,8 @@ describe('luck seam', () => {
     const [reason] = luckModifiers(withLuck(2), 'canopy');
     expect(reason?.value).toBe(-6);
     expect(reason?.label).toContain('Luck');
-    expect(luckModifiers(withLuck(-1), 'trunk')[0]?.value).toBe(5);
+    // Good luck gives back less than bad luck costs: a bogey outweighs a birdie.
+    expect(luckModifiers(withLuck(-1), 'trunk')[0]?.value).toBe(3);
   });
 
   it('adds nothing at par luck or on a switched-off roll', () => {
