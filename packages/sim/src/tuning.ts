@@ -67,6 +67,17 @@ export const clockTuning = {
   rangeFind: 3,
 } as const;
 
+/**
+ * The landing circle a rangefinder draws (`landingRadius` in `throw.ts`): a clean throw lands within
+ * about 2 sigma = 10% of the distance, and the circle grows as the chance falls.
+ */
+export const landingTuning = {
+  cleanSpread: 0.1,
+  /** Chance points that double the circle (50 points below a certain throw). */
+  pointsPerDoubling: 50,
+  minimumMetres: 1.5,
+} as const;
+
 /** Weather (A4). Wind speeds are m/s; chance values are points; range, scatter and roll values are percent. */
 export const weatherTuning = {
   /** A new gust level holds for at least this many throws. */
@@ -89,6 +100,8 @@ export const weatherTuning = {
   shelterFloor: 0.4,
   /** Below this component (m/s) a wind is not worth a line in the breakdown. */
   windMention: 0.5,
+  /** A wind read aims a better line: this share of what the wind costs in chance and spread comes back. */
+  windReadShare: 0.5,
   headwindChance: 2,
   headwindRange: 3,
   tailwindRange: 2,

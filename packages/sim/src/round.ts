@@ -17,7 +17,7 @@ import type { Player, ShotHeight, ThrowLine, ThrowType } from './player.ts';
 import { canPrep, hasPrep, type PrepId, prepById } from './prep.ts';
 import { PUTT_RANGE, type PuttResolution, puttAimLeg, puttChance, puttReasons, resolvePutt } from './putt.ts';
 import { createRng, type Rng } from './rng.ts';
-import { resolveThrow, type ThrowStyle, throwChance, throwReasons } from './throw.ts';
+import { landingRadius, resolveThrow, type ThrowStyle, throwChance, throwReasons } from './throw.ts';
 import { clearOfTrunks, flyThroughTrees } from './trees.ts';
 
 /** Plain, serialisable state for one player playing one hole. */
@@ -172,6 +172,16 @@ export const previewReasons = (state: RoundState, action: Action): readonly Reas
 /** The AP the action would cost this turn and what is left of the budget. */
 export const previewClock = (state: RoundState, action: Action): ClockPreview =>
   clockFor(action, shotKind(state), state.prep);
+
+/**
+ * The circle the throw may land in, in metres, once a Range find has been done. Undefined before that,
+ * for putts, and for an action that is not allowed.
+ */
+export const previewLanding = (state: RoundState, action: Action): number | undefined => {
+  const plan = planFor(state, action);
+  if (isRefusal(plan) || plan.kind !== 'throw' || !hasPrep(state.prep, 'range-find')) return undefined;
+  return landingRadius(state.player, state.lie, plan.target, plan.style, envOf(state));
+};
 
 export const previewChance = (state: RoundState, action: Action): number | undefined => {
   const plan = planFor(state, action);

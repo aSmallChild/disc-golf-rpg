@@ -56,8 +56,11 @@ export type HoleView = {
   readonly showView: (name: CameraViewName, lie?: Vec2) => void;
   /** Places the disc at rest on the ground. */
   readonly setLie: (lie: Vec2) => void;
-  /** Shows the aim marker and line, or hides them with `undefined`. `fade` curves the line (metres, + = right). */
-  readonly setAim: (lie: Vec2, target: Vec2 | undefined, fade?: number) => void;
+  /**
+   * Shows the aim marker and line, or hides them with `undefined`. `fade` curves the line (metres, + = right).
+   * `landingRadius` (metres) adds the striped landing circle a rangefinder draws.
+   */
+  readonly setAim: (lie: Vec2, target: Vec2 | undefined, fade?: number, landingRadius?: number) => void;
   /** Marks the point a Big Brained Putt is aimed at, or clears it with `undefined`. */
   readonly setPuttZone: (point: Vec3 | undefined) => void;
   /** Shows, hides, and highlights the Planned Shot regions. */
@@ -94,6 +97,8 @@ const disposeObject = (object: { traverse: (fn: (child: unknown) => void) => voi
       child.geometry.dispose();
       const materials = Array.isArray(child.material) ? child.material : [child.material];
       materials.forEach((material) => {
+        // A material does not free its texture.
+        (material as { map?: { dispose: () => void } | null }).map?.dispose();
         material.dispose();
       });
     }
@@ -363,14 +368,14 @@ export const mountHoleView = (
     },
     setLie,
     showRegions: regions.show,
-    setAim: (lie, target, fade = 0) => {
+    setAim: (lie, target, fade = 0, landingRadius) => {
       if (aim) {
         scene.remove(aim);
         disposeObject(aim);
         aim = undefined;
       }
       if (target) {
-        aim = createAimGroup(hole, lie, target, fade);
+        aim = createAimGroup(hole, lie, target, fade, landingRadius);
         scene.add(aim);
       }
     },

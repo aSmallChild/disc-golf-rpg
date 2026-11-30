@@ -187,7 +187,9 @@ describe('weather in the chances', () => {
       121,
     );
     expect(reasons(steady(TAIL, 5)).some((reason) => reason.source.startsWith('Tailwind'))).toBe(false);
-    expect(reasons(steady(TAIL, 5)).map((reason) => reason.source)).toContain('Distance 60 m of 121 m range');
+    expect(reasons(steady(TAIL, 5)).map((reason) => reason.source)).toContain(
+      'Distance about 60 m of 121 m range',
+    );
   });
 
   it('a crosswind costs chance and spreads the throws', () => {

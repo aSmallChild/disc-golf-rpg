@@ -34,10 +34,12 @@ import {
 } from './modifiers.ts';
 import { plannedKindFor } from './planned.ts';
 import type { PlannedShotKind, Player, ShotHeight, ThrowLine, ThrowType } from './player.ts';
+import { describeDistance } from './prep.ts';
 import { nextGaussian, nextRange, nextSign, type Rng, rollD100 } from './rng.ts';
 import { golfPoints, golfScoreLabel } from './scoring.ts';
 import { beyondRangePenalty, type TrainingKey, trainingEffects } from './training.ts';
 import { clearOfTrunks, findContact, flyThroughTrees } from './trees.ts';
+import { landingTuning } from './tuning.ts';
 import { weatherSource } from './weather.ts';
 
 const SKILL_STEP = 8;
@@ -136,7 +138,7 @@ const throwBase =
       ),
       release(
         'distance',
-        `Distance ${Math.round(distance)} m of ${range} m range`,
+        `Distance ${describeDistance(distance, env.prep)} of ${range} m range`,
         -Math.round((distance / range) * 20),
       ),
       ...(requested > range
@@ -170,6 +172,33 @@ export const throwModifiers = (
     luckSource('release'),
     weatherSource,
   ]);
+
+/**
+ * How wide the throw may land around the target, in metres: the feedback a rangefinder draws as a circle.
+ * It grows with distance and with every chance point lost, and shrinks with tighter spread (planning,
+ * gear, a wind read). Feedback only: the dice still decide where the disc lands.
+ */
+export const landingRadius = (
+  player: Player,
+  lie: Vec2,
+  target: Vec2,
+  style: ThrowStyle = standard,
+  env: RollEnv = {},
+): number => {
+  const distance = Math.min(distance2(lie, target), rangeFor(player, style, env, { lie, target }));
+  const spread =
+    (style.kind === 'planned' ? PLANNED_SCATTER : 1) *
+    scaledBy(
+      1,
+      totalOf(
+        collectModifiers(releaseContext(player, lie, target, env), [characterSource, weatherSource]),
+        'scatter',
+      ),
+    );
+  const chance = throwChance(player, lie, target, style, env);
+  const grown = 1 + (100 - chance) / landingTuning.pointsPerDoubling;
+  return Math.max(landingTuning.minimumMetres, distance * landingTuning.cleanSpread * spread * grown);
+};
 
 /** The modifiers for a throw, as the reasons shown to the player. */
 export const throwReasons = (

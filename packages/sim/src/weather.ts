@@ -5,7 +5,7 @@ import type { Character } from './character.ts';
 import { type Conditions, calmDay, type TimeOfDay } from './conditions.ts';
 import { clamp, length2, normalize2, rightOf, sub2 } from './geometry.ts';
 import { type Modifier, type ModifierSource, modifier } from './modifiers.ts';
-import { perceptionWith } from './prep.ts';
+import { hasPrep, perceptionWith } from './prep.ts';
 import { createRng, nextInt, nextRange, type Rng } from './rng.ts';
 import { weatherTuning as tune } from './tuning.ts';
 
@@ -174,6 +174,17 @@ export const windModifiers: ModifierSource = (ctx) => {
           across * tune.crosswindScatter,
         ),
       );
+    }
+    // A wind read picks a line that fights the wind: part of what it costs comes back, as its own line.
+    if (hasPrep(ctx.env.prep, 'wind-read')) {
+      const lostChance = -mods.reduce((sum, m) => (m.kind === 'chance' ? sum + m.value : sum), 0);
+      const extraScatter = mods.reduce((sum, m) => (m.kind === 'scatter' ? sum + m.value : sum), 0);
+      const label = 'Wind read (line adjusted for the wind)';
+      const chanceBack = Math.round(Math.max(0, lostChance) * tune.windReadShare);
+      const scatterBack = Math.round(Math.max(0, extraScatter) * tune.windReadShare);
+      if (chanceBack > 0) mods.push(modifier('release', 'chance', 'weather:wind-read', label, chanceBack));
+      if (scatterBack > 0)
+        mods.push(modifier('release', 'scatter', 'weather:wind-read', label, -scatterBack));
     }
   }
 

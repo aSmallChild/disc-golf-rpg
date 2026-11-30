@@ -65,5 +65,17 @@ export const canPrep = (player: Player, id: PrepId): boolean => {
 export const perceptionWith = (player: Player, done: readonly PrepId[] | undefined): Perception =>
   hasPrep(done, 'wind-read') ? 2 : (player.perception ?? 2);
 
+const roughly = (metres: number): number => {
+  const step = metres < 30 ? 5 : 10;
+  return Math.max(step, Math.round(metres / step) * step);
+};
+
+/**
+ * How far something is, as the player may say it. Eyeballing gives a rounded guess; after a Range find
+ * it is exact (`gear-rangefinder`: "only show distance after the range finder is in use").
+ */
+export const describeDistance = (metres: number, done: readonly PrepId[] | undefined): string =>
+  hasPrep(done, 'range-find') ? `${Math.round(metres)} m` : `about ${roughly(metres)} m`;
+
 export const prepCost = (done: readonly PrepId[] | undefined): number =>
   (done ?? []).reduce((sum, id) => sum + (prepById(id)?.ap ?? 0), 0);

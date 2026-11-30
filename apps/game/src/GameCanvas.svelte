@@ -32,7 +32,8 @@ onMount(() => {
 // Thin pass-throughs so the parent can drive the scene via bind:this.
 export const showView = (name: CameraViewName, lie?: Vec2) => view?.showView(name, lie);
 export const setLie = (lie: Vec2) => view?.setLie(lie);
-export const setAim = (lie: Vec2, target: Vec2 | undefined, fade = 0) => view?.setAim(lie, target, fade);
+export const setAim = (lie: Vec2, target: Vec2 | undefined, fade = 0, landingRadius?: number) =>
+  view?.setAim(lie, target, fade, landingRadius);
 export const setPuttZone = (point: Vec3 | undefined) => view?.setPuttZone(point);
 export const setWeather = (conditions: Conditions | undefined, perception: number) =>
   view?.setWeather(conditions, perception);

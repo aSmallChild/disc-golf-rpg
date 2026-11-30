@@ -14,6 +14,7 @@ import {
   canPrep,
   checkAction,
   describeConditionsAt,
+  describeDistance,
   distanceToBasket,
   holeResultLabel,
   lineBulge,
@@ -23,6 +24,7 @@ import {
   preps,
   previewChance,
   previewClock,
+  previewLanding,
   previewReasons,
   type RoundState,
   type ShotHeight,
@@ -125,6 +127,10 @@ const action = $derived.by((): Action | undefined => {
 });
 const chance = $derived(action ? previewChance(round, action) : undefined);
 const clock = $derived(action ? previewClock(round, action) : undefined);
+/** The circle the throw may land in, drawn once the rangefinder has been used. */
+const landing = $derived(action ? previewLanding(round, action) : undefined);
+/** Distances are a guess until a Range find. */
+const said = (metres: number) => describeDistance(metres, round.prep);
 /** What each kind of shot would cost, for the buttons. Costs do not depend on the aim. */
 const standardAp = $derived(totalAp(apCostsOf({ type: 'standard-shot', target: round.lie }, kind)));
 const plannedAp = $derived(
@@ -174,7 +180,7 @@ const hoverInfo = $derived.by(() => {
   return {
     region: hoveredRegion,
     screen: hover.screen,
-    distance: distanceTo(hover.point),
+    distance: said(distanceTo(hover.point)),
     why: verdict.allowed ? undefined : verdict.why,
     chance: previewChance(round, hovered),
     reasons: previewReasons(round, hovered),
@@ -228,7 +234,8 @@ $effect(() => {
 
 // Keep the aim marker, putt zone marker, and regions in sync with the choice and the lie.
 $effect(() => {
-  if (!throwing) canvas?.setAim(round.lie, round.status === 'playing' ? aimPoint : undefined, aimFade);
+  if (!throwing)
+    canvas?.setAim(round.lie, round.status === 'playing' ? aimPoint : undefined, aimFade, landing);
 });
 $effect(() => {
   const showZone = playing && kind === 'putt' && puttShown !== 'standard';
@@ -310,7 +317,7 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
 <aside class="panel">
   <h1>{courseName}</h1>
   <p>Hole {holeNumber} of {holeCount} · Par {hole.par} · Strokes {round.strokes}</p>
-  <p>{Math.round(distanceToBasket(round))} m to the basket</p>
+  <p>{said(distanceToBasket(round))} to the basket</p>
   <p class="hint">{describeConditionsAt(round.conditions, perceptionWith(round.player, round.prep))}</p>
 
   <div class="row" role="group" aria-label="Camera view">
@@ -437,13 +444,13 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
       </div>
     {/if}
     {#if mode === 'standard' && target}
-      <p class="status">Standard Shot, {distanceTo(target)} m: clean release {chance}%{#if clock} · {clock.spent + clock.cost} of {clock.budget} AP, {clock.remaining} left{/if}</p>
+      <p class="status">Standard Shot, {said(distanceTo(target))}: clean release {chance}%{#if clock} · {clock.spent + clock.cost} of {clock.budget} AP, {clock.remaining} left{/if}</p>
       <button type="button" onclick={doThrow} disabled={!canThrow}>Throw</button>
     {:else if mode === 'standard'}
       <p class="status">Click the ground to aim.</p>
     {:else if planned}
       <p class="status">
-        {shapeLabel} into {plannedName}, {distanceTo(planned.target)} m: clean release {chance}%{#if clock} · {clock.spent + clock.cost} of {clock.budget} AP, {clock.remaining} left{/if}
+        {shapeLabel} into {plannedName}, {said(distanceTo(planned.target))}: clean release {chance}%{#if clock} · {clock.spent + clock.cost} of {clock.budget} AP, {clock.remaining} left{/if}
       </p>
       <button type="button" onclick={doThrow} disabled={!canThrow}>Throw</button>
     {:else}
@@ -454,7 +461,7 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
 
 {#if hoverInfo}
   <div class="tooltip" style:left="{hoverInfo.screen.x + 18}px" style:top="{hoverInfo.screen.y + 18}px">
-    <h3>{hoverInfo.region.label} · {hoverInfo.distance} m · {shapeLabel}</h3>
+    <h3>{hoverInfo.region.label} · {hoverInfo.distance} · {shapeLabel}</h3>
     {#if hoverInfo.why}
       <p class="bad">{hoverInfo.why}</p>
     {:else}

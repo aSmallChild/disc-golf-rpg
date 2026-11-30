@@ -115,7 +115,7 @@ describe('round', () => {
     expect(reasons.map((reason) => reason.source)).toEqual([
       'Standard Shot',
       'Driving skill (Double bogey)',
-      'Distance 90 m of 110 m range',
+      'Distance about 90 m of 110 m range',
     ]);
     const round = createRound(flatHole(), beginner, 1);
     const check = checkOf(apply(round, { type: 'standard-shot', target: [30, 60] }).events);

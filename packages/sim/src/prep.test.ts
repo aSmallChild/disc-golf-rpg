@@ -3,7 +3,7 @@ import type { Character } from './character.ts';
 import { beginnerCharacter, playerFromCharacter } from './character-player.ts';
 import { type Conditions, calmDay } from './conditions.ts';
 import { addToInventory, equip } from './gear.ts';
-import { canPrep, perceptionWith } from './prep.ts';
+import { canPrep, describeDistance, perceptionWith } from './prep.ts';
 import {
   type Action,
   apply,
@@ -14,6 +14,7 @@ import {
   previewReasons,
 } from './round.ts';
 import { flatHole } from './test-hole.ts';
+import { landingRadius } from './throw.ts';
 
 const strong: Character = {
   ...beginnerCharacter,
@@ -125,5 +126,77 @@ describe('what each one does', () => {
     expect(previewReasons(found, throwAt).map((reason) => reason.source)).toContain(
       'Rangefinder (exact distance)',
     );
+  });
+});
+
+describe('wind read changes the line', () => {
+  const headwind: Conditions = { ...calmDay, wind: { dir: Math.PI / 2, speed: 8 } };
+  const crosswind: Conditions = { ...calmDay, wind: { dir: 0, speed: 8 } };
+  const far: Action = { type: 'standard-shot', target: [30, 90] };
+
+  it('gives part of what the wind costs back, as its own line in the breakdown', () => {
+    for (const conditions of [headwind, crosswind]) {
+      const round = roundOf(wearing('chalk-bag'), conditions);
+      const read = done(round, windRead);
+      const chance = (state: typeof round) => previewChance(state, far) ?? 0;
+      expect(chance(read)).toBeGreaterThan(chance(round));
+      const lines = previewReasons(read, far).map((reason) => reason.source);
+      expect(lines).toContain('Wind read (line adjusted for the wind)');
+      expect(previewReasons(round, far).map((reason) => reason.source)).not.toContain(
+        'Wind read (line adjusted for the wind)',
+      );
+    }
+  });
+
+  it('gives back no more than half of the loss, and nothing when there is no wind to fight', () => {
+    const round = roundOf(wearing('chalk-bag'), headwind);
+    const read = done(round, windRead);
+    const loss = -previewReasons(round, far)
+      .filter((reason) => reason.source.startsWith('Wind') || reason.source.startsWith('Headwind'))
+      .reduce((sum, reason) => sum + reason.value, 0);
+    const back = (previewChance(read, far) ?? 0) - (previewChance(round, far) ?? 0);
+    expect(back).toBeGreaterThan(0);
+    expect(back).toBeLessThanOrEqual(Math.round(loss / 2) + 1);
+    const calm = roundOf(wearing('chalk-bag'));
+    expect(previewChance(done(calm, windRead), far)).toBe(previewChance(calm, far));
+  });
+});
+
+describe('distance is a guess until you range find', () => {
+  it('rounds to a rough figure unaided and is exact after the rangefinder', () => {
+    expect(describeDistance(57, undefined)).toBe('about 60 m');
+    expect(describeDistance(12, [])).toBe('about 10 m');
+    expect(describeDistance(2, [])).toBe('about 5 m');
+    expect(describeDistance(57.4, ['range-find'])).toBe('57 m');
+  });
+
+  it('the breakdown says about, then the exact number after range find', () => {
+    const round = roundOf(wearing('rangefinder'));
+    const names = (state: typeof round) =>
+      previewReasons(state, { type: 'standard-shot', target: [30, 93] }).map((reason) => reason.source);
+    expect(names(round).some((name) => name.startsWith('Distance about'))).toBe(true);
+    expect(names(done(round, rangeFind)).some((name) => /^Distance \d+ m of/.test(name))).toBe(true);
+  });
+});
+
+describe('landing circle', () => {
+  const lie = flatHole().tee;
+  const standardStyle = { kind: 'standard' } as const;
+  const radius = (character: Character, target: readonly [number, number], prep?: Action) => {
+    const round = roundOf(character);
+    const state = prep ? done(round, prep) : round;
+    return landingRadius(state.player, lie, target, standardStyle, { prep: state.prep ?? [] });
+  };
+
+  it('grows with distance and shrinks when the shot gets more accurate', () => {
+    const gear = wearing('rangefinder');
+    // The tee is 55 m from [30, 95] and 90 m from [30, 60].
+    expect(radius(gear, [30, 60])).toBeGreaterThan(radius(gear, [30, 95]));
+    expect(radius(gear, [30, 95], rangeFind)).toBeLessThan(radius(gear, [30, 95]));
+  });
+
+  it('is wider for a player who is worse at the throw', () => {
+    const good = { ...wearing('rangefinder'), skills: ['driving-1', 'driving-2'] };
+    expect(radius(good, [30, 100])).toBeLessThan(radius(wearing('rangefinder'), [30, 100]));
   });
 });

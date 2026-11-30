@@ -115,7 +115,7 @@ describe('gear in the chances', () => {
     expect(jacket.maxRange).toBe(110);
     const hole = flatHole();
     const reasons = throwReasons(jacket, hole.tee, [30, 90]);
-    expect(reasons.map((reason) => reason.source)).toContain('Distance 60 m of 106 m range');
+    expect(reasons.map((reason) => reason.source)).toContain('Distance about 60 m of 106 m range');
   });
 
   it('shows up in the chance the round reports', () => {
