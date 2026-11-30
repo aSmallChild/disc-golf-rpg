@@ -40,25 +40,38 @@ type ZoneSpec = {
   readonly base: number;
   /** Misses within this many points of the chance count as near misses. */
   readonly nearMiss: number;
+  /**
+   * Focus: the share of missed rolls that still drop in. Missing the spot you aimed at is not the same
+   * as missing the basket. The lay-up never goes near it.
+   */
+  readonly focus: number;
 };
 
 const zones: Record<BasketZone, ZoneSpec> = {
-  'centre-chains': { label: 'Centre chains', blurb: 'The safe target.', base: 92, nearMiss: 15 },
+  'centre-chains': { label: 'Centre chains', blurb: 'The safe target.', base: 92, nearMiss: 15, focus: 0.5 },
   'left-chains': {
     label: 'Left chains',
     blurb: 'A little harder, but a miss stays close on the left.',
     base: 88,
     nearMiss: 35,
+    focus: 0.4,
   },
   'right-chains': {
     label: 'Right chains',
     blurb: 'A little harder, but a miss stays close on the right.',
     base: 88,
     nearMiss: 35,
+    focus: 0.4,
   },
-  band: { label: 'Top band', blurb: 'It might slide in. It might sit on top.', base: 45, nearMiss: 25 },
-  pole: { label: 'Pole', blurb: 'Pole hole or bust.', base: 35, nearMiss: 0 },
-  layup: { label: 'Lay up', blurb: 'Drop it short for a tap-in.', base: 97, nearMiss: 0 },
+  band: {
+    label: 'Top band',
+    blurb: 'It might slide in. It might sit on top.',
+    base: 45,
+    nearMiss: 25,
+    focus: 0.2,
+  },
+  pole: { label: 'Pole', blurb: 'Pole hole or bust.', base: 35, nearMiss: 0, focus: 0.1 },
+  layup: { label: 'Lay up', blurb: 'Drop it short for a tap-in.', base: 97, nearMiss: 0, focus: 0 },
 };
 
 export const basketZoneLabel = (zone: BasketZone): string => zones[zone].label;
@@ -100,17 +113,42 @@ const plannedPuttBase =
  * Every modifier on a Big Brained Putt at `zone`. A lay-up is the safe shot: it
  * ignores skill, so character modifiers don't touch it either.
  */
+const aimedModifiers = (
+  player: Player,
+  lie: Vec2,
+  basket: Vec2,
+  zone: BasketZone,
+  env: RollEnv,
+): readonly Modifier[] =>
+  collectModifiers(contextFor('putt', player, env), [
+    plannedPuttBase(lie, basket, zone),
+    ...(zone === 'layup' ? [] : [characterSource, luckSource('basket-zone'), weatherSource]),
+  ]);
+
+/** Chance to hit the zone aimed at, before focus. */
+export const plannedPuttAimChance = (
+  player: Player,
+  lie: Vec2,
+  basket: Vec2,
+  zone: BasketZone,
+  env: RollEnv = {},
+): number => chanceFrom(toReasons(aimedModifiers(player, lie, basket, zone, env)), 3, 99);
+
 export const plannedPuttModifiers = (
   player: Player,
   lie: Vec2,
   basket: Vec2,
   zone: BasketZone,
   env: RollEnv = {},
-): readonly Modifier[] =>
-  collectModifiers(contextFor('putt', player, env), [
-    plannedPuttBase(lie, basket, zone),
-    ...(zone === 'layup' ? [] : [characterSource, luckSource('basket-zone'), weatherSource]),
-  ]);
+): readonly Modifier[] => {
+  const aimed = aimedModifiers(player, lie, basket, zone, env);
+  const aim = chanceFrom(toReasons(aimed), 3, 99);
+  // Focus: a share of the misses still drops in, so a Big Brained Putt is worth more than its zone's chance.
+  const saved = Math.round((99 - aim) * zones[zone].focus);
+  return saved > 0
+    ? [...aimed, modifier('putt', 'chance', 'putt:focus', 'Focused: a miss can still drop in', saved)]
+    : aimed;
+};
 
 /** The modifiers for a Big Brained Putt at `zone`. Pure, so the preview and the putt agree. */
 export const plannedPuttReasons = (
@@ -181,9 +219,16 @@ export const resolvePlannedPutt = (
   const ground = elevationAt(hole, basket);
   const reasons = plannedPuttReasons(player, lie, basket, zone, env);
   const chance = chanceFrom(reasons, 3, 99);
+  const aim = plannedPuttAimChance(player, lie, basket, zone, env);
   const [roll, r1] = rollD100(rng);
   const success = roll <= chance;
+  /** Holed without the focus saving it: the disc went where it was aimed. */
+  const asAimed = roll <= aim;
   const near = !success && roll - chance <= zones[zone].nearMiss;
+  const droppedIn = [
+    'Dropped in anyway',
+    'Not the spot you aimed at, but the basket took it. Focus pays.',
+  ] as const;
   const [a, r2] = nextRange(r1, 0, 1);
   const [g, r3] = nextGaussian(r2);
 
@@ -265,6 +310,7 @@ export const resolvePlannedPutt = (
     case 'centre-chains':
     case 'left-chains':
     case 'right-chains': {
+      if (success && !asAimed) return holed(...droppedIn);
       if (success) return holed('In the chains', 'Chains! That sound never gets old.');
       const side = zone === 'left-chains' ? -1 : zone === 'right-chains' ? 1 : Math.sign(g) || 1;
       if (zone === 'centre-chains') {
@@ -292,6 +338,7 @@ export const resolvePlannedPutt = (
       );
     }
     case 'band': {
+      if (success && !asAimed) return holed(...droppedIn);
       if (success) return holed('Slid in off the band', 'Off the band and in. Ugly, but it counts.');
       if (near) {
         // Resting on top doesn't count: the lie is marked underneath the basket.
@@ -313,6 +360,7 @@ export const resolvePlannedPutt = (
       );
     }
     case 'pole': {
+      if (success && !asAimed) return holed(...droppedIn);
       if (success) return holed('Pole hole!', 'Pole hole! Everyone saw that.');
       const landing = spot(-(1 + a * 2.5), g * 0.8);
       return restsAt(

@@ -59,6 +59,28 @@ describe('basket zones (Big Brained Putt)', () => {
     expect(chance('band')).toBeGreaterThan(chance('pole'));
   });
 
+  it('focus: a miss on the spot aimed at can still drop in, and the breakdown says so', () => {
+    const reasons = previewReasons(at(1), putt('centre-chains'));
+    const focus = reasons.find((reason) => reason.source.startsWith('Focused'));
+    expect(focus?.value).toBeGreaterThan(0);
+    expect(previewReasons(at(1), putt('layup')).some((reason) => reason.source.startsWith('Focused'))).toBe(
+      false,
+    );
+    const outcomes = seeds.map((seed) => {
+      const check = checkOf(apply(at(seed), putt('centre-chains')).events);
+      return check?.type === 'check' ? check.outcome : '';
+    });
+    expect(outcomes).toContain('Dropped in anyway');
+    expect(outcomes).toContain('In the chains');
+    expect(outcomes).toContain('Spit out');
+  });
+
+  it('a Big Brained Putt at the centre beats a standard putt even for a player who never learned it', () => {
+    const centre = previewChance(at(1, beginner), putt('centre-chains')) ?? 0;
+    const standard = previewChance(at(1, beginner), { type: 'standard-shot', target: [0, 0] }) ?? 0;
+    expect(centre).toBeGreaterThan(standard);
+  });
+
   it('aims at the right part of the basket', () => {
     const hole = flatHole();
     const [, bandY] = basketZoneContact(hole, lie, 'band');

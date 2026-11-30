@@ -4,6 +4,7 @@ import { type Hole, regionAt, regionCentre, type Vec2 } from '@dgrpg/course-form
 import type { CameraViewName } from '@dgrpg/renderer';
 import {
   type Action,
+  apCostsOf,
   apply,
   type BasketZone,
   basketZoneBlurb,
@@ -17,6 +18,7 @@ import {
   lineBulge,
   lineLabels,
   previewChance,
+  previewClock,
   previewReasons,
   type RoundState,
   type ShotHeight,
@@ -29,6 +31,7 @@ import {
   throwLines,
   throwTypeLabels,
   throwTypes,
+  totalAp,
 } from '@dgrpg/sim';
 import { untrack } from 'svelte';
 import { fade, fly } from 'svelte/transition';
@@ -117,6 +120,35 @@ const action = $derived.by((): Action | undefined => {
   return target && { type: 'standard-shot', target };
 });
 const chance = $derived(action ? previewChance(round, action) : undefined);
+const clock = $derived(action ? previewClock(round, action) : undefined);
+/** What each kind of shot would cost, for the buttons. Costs do not depend on the aim. */
+const standardAp = $derived(totalAp(apCostsOf({ type: 'standard-shot', target: round.lie }, kind)));
+const plannedAp = $derived(
+  totalAp(
+    apCostsOf(
+      kind === 'putt'
+        ? { type: 'planned-putt', zone: 'centre-chains' }
+        : {
+            type: 'planned-shot',
+            regionId: '',
+            target: round.lie,
+            line: 'straight',
+            throwType: 'backhand',
+            height: 'normal',
+          },
+      kind,
+    ),
+  ),
+);
+const apOf = (choice: PuttChoice) =>
+  totalAp(
+    apCostsOf(
+      choice === 'standard'
+        ? { type: 'standard-shot', target: round.lie }
+        : { type: 'planned-putt', zone: choice },
+      'putt',
+    ),
+  );
 const aimPoint = $derived(
   kind === 'putt' ? hole.basket : action?.type === 'standard-shot' ? target : planned?.target,
 );
@@ -301,7 +333,7 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
         onpointerenter={() => (hoveredPutt = 'standard')}
         onpointerleave={() => (hoveredPutt = undefined)}
       >
-        <span>Standard putt</span><span>{previewChance(round, puttAction('standard'))}%</span>
+        <span>Standard putt <small>{apOf('standard')} AP</small></span><span>{previewChance(round, puttAction('standard'))}%</span>
       </button>
       {#if zonesCheck.allowed}
         {#each basketZones as zone (zone)}
@@ -312,7 +344,7 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
             onpointerenter={() => (hoveredPutt = zone)}
             onpointerleave={() => (hoveredPutt = undefined)}
           >
-            <span>{basketZoneLabel(zone)}</span><span>{previewChance(round, puttAction(zone))}%</span>
+            <span>{basketZoneLabel(zone)} <small>{apOf(zone)} AP</small></span><span>{previewChance(round, puttAction(zone))}%</span>
           </button>
         {/each}
       {:else}
@@ -333,10 +365,10 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
   {:else}
     <div class="row" role="group" aria-label="Shot">
       <button type="button" class:active={mode === 'standard'} onclick={() => setMode('standard')}>
-        Standard Shot
+        Standard Shot <small>{standardAp} AP</small>
       </button>
       <button type="button" class:active={mode === 'planned'} onclick={() => setMode('planned')}>
-        Big Brained Shot
+        Big Brained Shot <small>{plannedAp} AP</small>
       </button>
     </div>
     {#if mode === 'planned'}
@@ -375,13 +407,13 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
       </div>
     {/if}
     {#if mode === 'standard' && target}
-      <p class="status">Standard Shot, {distanceTo(target)} m: clean release {chance}%</p>
+      <p class="status">Standard Shot, {distanceTo(target)} m: clean release {chance}%{#if clock} · {clock.cost} of {clock.budget} AP, {clock.remaining} left{/if}</p>
       <button type="button" onclick={doThrow} disabled={!canThrow}>Throw</button>
     {:else if mode === 'standard'}
       <p class="status">Click the ground to aim.</p>
     {:else if planned}
       <p class="status">
-        {shapeLabel} into {plannedName}, {distanceTo(planned.target)} m: clean release {chance}%
+        {shapeLabel} into {plannedName}, {distanceTo(planned.target)} m: clean release {chance}%{#if clock} · {clock.cost} of {clock.budget} AP, {clock.remaining} left{/if}
       </p>
       <button type="button" onclick={doThrow} disabled={!canThrow}>Throw</button>
     {:else}

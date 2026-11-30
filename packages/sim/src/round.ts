@@ -6,6 +6,7 @@ import {
   plannedPuttReasons,
   resolvePlannedPutt,
 } from './basket-zones.ts';
+import { type ClockPreview, clockFor } from './clock.ts';
 import { type Conditions, calmDay } from './conditions.ts';
 import type { Reason, ThrowEvent } from './events.ts';
 import type { FlightLeg } from './flight.ts';
@@ -137,6 +138,10 @@ export const previewReasons = (state: RoundState, action: Action): readonly Reas
 };
 
 /** Success chance shown before the shot. Undefined if the action is not allowed. */
+/** The AP the action would cost this turn and what is left of the budget. */
+export const previewClock = (state: RoundState, action: Action): ClockPreview =>
+  clockFor(action, shotKind(state));
+
 export const previewChance = (state: RoundState, action: Action): number | undefined => {
   const plan = planFor(state, action);
   if (isRefusal(plan)) return undefined;

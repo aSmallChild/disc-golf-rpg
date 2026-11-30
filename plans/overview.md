@@ -16,7 +16,7 @@ The sim, renderer, menus, career prototype, saves and three hand-built holes exi
 | 1 | [browser-performance](notes/browser-performance.md) (load bug fixed; steady-state fps still unmeasured in Firefox) | S | needs a frame-time overlay and your Firefox numbers |
 | 2 | [engine-tags](notes/engine-tags.md) (steps 1 to 3 built: engine, content parity, weather) | L | next: step 4, route the roll code through the engine |
 | 3 | engine-docs (write `docs/engine.md`: loop, glossary, one worked example) | S | the agents' and your single reference; after engine-tags step 3 |
-| 4 | [shot-clock-ap](notes/shot-clock-ap.md) | M | first mechanic written purely as effects (`cost` hook); after engine-tags step 8 |
+| 4 | [shot-clock-ap](notes/shot-clock-ap.md) | M | v1 built (costs and display); the rest waits for the first prep action and the engine `cost/ap` stat |
 
 ## Your move (not a card)
 - **Playtest** hole 1 against three questions in [game-assessment](notes/game-assessment.md): is there a meaningful choice, does weather or gear change the best choice, can you explain a bad throw in one sentence.

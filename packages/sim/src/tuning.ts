@@ -37,6 +37,8 @@ export const attributeTuning = {
 export const untrainedTuning = {
   /** A Planned Shot kind (putt, upshot, drive) the player has not learned. */
   kind: 45,
+  /** Putting is the first thing a player learns, so not knowing a Big Brained Putt costs much less. */
+  kindPutt: 15,
   line: 20,
   throwType: 20,
   height: 20,
@@ -46,6 +48,19 @@ export const untrainedTuning = {
   beyondRangeBase: 10,
   beyondRangePerRange: 50,
   beyondRangeCap: 60,
+} as const;
+
+/**
+ * The shot clock (`clock.ts`). One AP is a second. A Big Brained Shot costs more because planning takes
+ * time; it is paid back by a better chance. All *(suggestion)* numbers.
+ */
+export const clockTuning = {
+  perThrow: 30,
+  standardThrow: 8,
+  plannedThrow: 18,
+  standardPutt: 4,
+  plannedPutt: 12,
+  layup: 8,
 } as const;
 
 /** Weather (A4). Wind speeds are m/s; chance values are points; range, scatter and roll values are percent. */

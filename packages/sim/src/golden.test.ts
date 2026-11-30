@@ -73,9 +73,9 @@ describe('golden rounds (identical seeds, identical events)', () => {
     expect(digest(forest(), beginner, false)).toBe('8ece9b97');
   });
   it('tester planning on the flat hole', () => {
-    expect(digest(flatHole(), tester, true)).toBe('5c72cc9b');
+    expect(digest(flatHole(), tester, true)).toBe('124eabbd');
   });
   it('tester planning in the forest', () => {
-    expect(digest(forest(), tester, true)).toBe('9c5733fb');
+    expect(digest(forest(), tester, true)).toBe('db0d13c9');
   });
 });

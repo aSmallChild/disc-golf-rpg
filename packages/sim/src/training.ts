@@ -48,13 +48,15 @@ export const trainingName = (key: TrainingKey): string => {
 
 /** What not learning this costs, in chance points. */
 const penaltyOf = (key: TrainingKey): number =>
-  key.startsWith('kind:')
-    ? tune.kind
-    : key.startsWith('line:')
-      ? tune.line
-      : key.startsWith('throwType:')
-        ? tune.throwType
-        : tune.height;
+  key === 'kind:putt'
+    ? tune.kindPutt
+    : key.startsWith('kind:')
+      ? tune.kind
+      : key.startsWith('line:')
+        ? tune.line
+        : key.startsWith('throwType:')
+          ? tune.throwType
+          : tune.height;
 
 export const isLearned = (player: Player, key: TrainingKey): boolean => {
   const [group, value] = key.split(':') as [string, string];

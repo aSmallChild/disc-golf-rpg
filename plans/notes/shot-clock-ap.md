@@ -1,11 +1,18 @@
 ---
-status: ready
+status: review
 size: M
 path: critical
 ideas: [shot-clock.md, aimed-shots.md, skill-scoring.md]
 depends-on: [round-loop]
 ---
 # Shot clock as action points (v1)
+
+## Built (2026-12-01, v1)
+- `packages/sim/src/clock.ts`: `AP_PER_THROW` 30, `apCostsOf(action, kind)`, `totalAp`, `clockFor`; `previewClock(state, action)` in `round.ts`. Costs in `clockTuning` (`tuning.ts`), *(suggestion)*: Standard Shot 8, Big Brained Shot 18, standard putt 4, Big Brained Putt 12, lay up 8.
+- Hole screen: each shot button shows its AP, and the status line shows "N of 30 AP, M left".
+- Not built yet: turn state, over-budget warning and penalty stroke, time extensions. Nothing can cost more than 30 until the first prep action (chalk, wind read) exists, so they have nothing to act on. Add them with that card.
+- Costs should become effects on the `cost/ap` stat when the roll code moves onto the engine (`engine-tags`), so skills, Composure, nerve and tilt can change them.
+- What a Big Brained Shot pays back: +10 release chance over a Standard Shot, and for putts +8 and *focus* (below). Training affects both.
 
 ## Goal
 Each throw has a 30 AP budget. A Standard Shot and a Big Brained Shot cost different AP, the player sees what is left, and going over is warned and then penalised. This is the budget that every later pre-shot action (chalk, wind read, sunglasses, routine) spends from.
