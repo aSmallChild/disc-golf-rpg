@@ -86,6 +86,7 @@ Code is in `packages/sim/src/engine/` (not yet used by `throw.ts`, `putt.ts` or 
 - `vocabulary.ts`: the tag list and `tagTable`. Stat tags (`chance/putt`, `distance/release`, ...) are generated from the roll names.
 - `effect.ts`: `Effect`, `TagMatch`, `Change`, three hooks.
 - `resolve.ts`: `situationOf`, `mismatch`, `resolveStat` (add, then summed scale, then clamp; stable order; stack groups; returns `applied` and `skipped` with reasons), `isUnlocked`, `afterChanges`.
+- `weather-effects.ts` (step 3): `weatherRules(perception)` (rain and light as plain tag-conditioned data) and `weatherEffects(ctx)` (rules plus wind, which `windModifiers` in `weather.ts` computes per throw). `weather-parity.test.ts` checks numbers and breakdown lines against `weatherSource` for 3 perception levels, 54 weathers, 4 directions, every roll. One difference: breakdown order is now by source then id, so weather lines sort alphabetically (light, rain, wind) instead of wind, rain, light. The set of lines is identical.
 - `adapter.ts`: `conditionTags` (numbers become bucket tags: hot from 25 C, cold to 5 C, strong wind from 6 m/s, all *(suggestion)*), `matchFromTest`, `effectsFromModifiers`. Temporary bridge.
 - Tests: `engine.test.ts` (15 cases for hierarchy, matching, folding, unlocks, after) and `parity.test.ts`: for 5 characters (beginner, tester, all skills, with and without all 5 gear items) in 36 weathers for every roll and stat kind, the engine gives the same number as the old `characterSource` pipeline. All pass.
 

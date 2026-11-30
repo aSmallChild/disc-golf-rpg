@@ -103,7 +103,11 @@ const rainWords = ['Dry', 'Rain', 'Heavy rain'] as const;
  * Weather as modifier source. Release rolls get head, tail and cross wind, rain on the grip, and bad light;
  * putts get rain and light; roll-out is shortened by rain. Wind needs the hole, the lie and the throw direction.
  */
-export const weatherSource: ModifierSource = (ctx) => {
+/**
+ * The part of the weather that needs the hole, the lie and the throw direction: head, tail and cross wind.
+ * Public so the engine can wrap it as per-throw effects (`engine/weather-effects.ts`).
+ */
+export const windModifiers: ModifierSource = (ctx) => {
   const { conditions, hole, throwIndex } = ctx.env;
   if (!conditions) return [];
   const mods: Modifier[] = [];
@@ -171,6 +175,16 @@ export const weatherSource: ModifierSource = (ctx) => {
       );
     }
   }
+
+  return mods;
+};
+
+/** Weather as modifier source: wind, rain on the grip, wet ground and bad light. */
+export const weatherSource: ModifierSource = (ctx) => {
+  const { conditions } = ctx.env;
+  if (!conditions) return [];
+  const mods: Modifier[] = [...windModifiers(ctx)];
+  const perception = ctx.player.perception ?? 2;
 
   if (conditions.rain > 0) {
     // A player who can't perceive the weather can't name the rain either, but the grip still suffers.

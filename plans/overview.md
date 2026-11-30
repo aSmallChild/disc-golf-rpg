@@ -14,7 +14,7 @@ The sim, renderer, menus, career prototype, saves and three hand-built holes exi
 | # | Card | Size | Why now |
 |---|---|---|---|
 | 1 | [browser-performance](notes/browser-performance.md) (load bug fixed; steady-state fps still unmeasured in Firefox) | S | needs a frame-time overlay and your Firefox numbers |
-| 2 | [engine-tags](notes/engine-tags.md) (steps 1 and 2 built: engine and parity tests) | L | next: step 3, weather and conditions as effects |
+| 2 | [engine-tags](notes/engine-tags.md) (steps 1 to 3 built: engine, content parity, weather) | L | next: step 4, route the roll code through the engine |
 | 3 | engine-docs (write `docs/engine.md`: loop, glossary, one worked example) | S | the agents' and your single reference; after engine-tags step 3 |
 | 4 | [shot-clock-ap](notes/shot-clock-ap.md) | M | first mechanic written purely as effects (`cost` hook); after engine-tags step 8 |
 
