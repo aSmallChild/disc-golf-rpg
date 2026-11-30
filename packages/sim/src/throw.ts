@@ -32,10 +32,12 @@ import {
   toReasons,
   totalOf,
 } from './modifiers.ts';
+import { plannedKindFor, plannedShotLabels } from './planned.ts';
 import type { Player, ShotHeight, ThrowLine, ThrowType } from './player.ts';
 import { nextGaussian, nextRange, nextSign, type Rng, rollD100 } from './rng.ts';
 import { golfScoreLabel } from './scoring.ts';
 import { clearOfTrunks, findContact, flyThroughTrees } from './trees.ts';
+import { beyondRangePenalty, untrainedKind, untrainedStyle } from './untrained.ts';
 import { weatherSource } from './weather.ts';
 
 const SKILL_STEP = 8;
@@ -126,9 +128,23 @@ const throwBase =
         `Distance ${Math.round(distance)} m of ${range} m range`,
         -Math.round((distance / range) * 20),
       ),
-      ...(requested > range ? [release('distance', 'Aimed beyond your range', -10)] : []),
+      ...(requested > range
+        ? [release('distance', 'Aimed beyond your range', -beyondRangePenalty(requested, range))]
+        : []),
       ...(style.kind === 'planned'
-        ? lineReasons[style.line].map((reason) => release(`line:${style.line}`, reason.source, reason.value))
+        ? [
+            ...lineReasons[style.line].map((reason) =>
+              release(`line:${style.line}`, reason.source, reason.value),
+            ),
+            ...[
+              ...untrainedKind(
+                player,
+                plannedKindFor(lie, target),
+                plannedShotLabels[plannedKindFor(lie, target)],
+              ),
+              ...untrainedStyle(player, style.line, style.throwType, style.height),
+            ].map((penalty) => release(penalty.source, penalty.label, penalty.value)),
+          ]
         : []),
       ...(isLow(style) ? [release('shot:low', 'Low ceiling (hard to keep down)', -5)] : []),
     ];

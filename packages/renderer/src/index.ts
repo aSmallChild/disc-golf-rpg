@@ -78,6 +78,8 @@ const CLICK_TOLERANCE = 6;
 const FOLLOW_STRENGTH = 0.08;
 /** How close the disc gets to a contact point before its effect fires (m). More than one frame of travel. */
 const CONTACT_REACH = 1;
+/** Share of the half-screen (0 centre, 1 edge) the disc must be inside before a throw starts. */
+const VIEW_MARGIN = 0.8;
 /** Keyboard pan speed, in camera-to-target distances per second. */
 const PAN_SPEED = 0.9;
 
@@ -160,7 +162,7 @@ export const mountHoleView = (
   applyView(cameraView(hole, 'overview'));
 
   // The only mutable state lives here: camera transition, playback, aim.
-  let transition: { from: CameraView; to: CameraView; startedAt: number } | undefined;
+  let transition: { from: CameraView; to: CameraView; startedAt: number; onArrive?: () => void } | undefined;
   let playback:
     | { plan: Timeline; startedAt: number; done: () => void; contacts: readonly TreeContact[] }
     | undefined;
@@ -170,7 +172,10 @@ export const mountHoleView = (
 
   // Dragging the camera cancels any transition so the user stays in control.
   controls.addEventListener('start', () => {
+    // A throw waiting for the camera must not hang if the player grabs it.
+    const waiting = transition?.onArrive;
     transition = undefined;
+    waiting?.();
   });
 
   const currentView = (): CameraView => ({
@@ -178,13 +183,29 @@ export const mountHoleView = (
     target: controls.target.toArray(),
   });
 
+  /** Whether a world point is on screen, with a margin so the disc is not hiding at the edge. */
+  const inView = (point: readonly [number, number, number]): boolean => {
+    camera.updateMatrixWorld();
+    const projected = new Vector3(...point).project(camera);
+    return (
+      projected.z > -1 &&
+      projected.z < 1 &&
+      Math.abs(projected.x) <= VIEW_MARGIN &&
+      Math.abs(projected.y) <= VIEW_MARGIN
+    );
+  };
+
   const stepTransition = (now: number) => {
     if (!transition) return;
     const t = Math.min((now - transition.startedAt) / 1000 / TRANSITION_SECONDS, 1);
     const k = easeInOut(t);
     camera.position.lerpVectors(toVector(transition.from.position), toVector(transition.to.position), k);
     controls.target.lerpVectors(toVector(transition.from.target), toVector(transition.to.target), k);
-    if (t >= 1) transition = undefined;
+    if (t >= 1) {
+      const { onArrive } = transition;
+      transition = undefined;
+      onArrive?.();
+    }
   };
 
   const stepPlayback = (now: number) => {
@@ -382,13 +403,26 @@ export const mountHoleView = (
           resolve();
           return;
         }
-        transition = undefined;
         const start = positionAt(plan, 0);
-        if (start) disc.position.set(...start);
-        trail.reset(disc.position);
-        trail.line.visible = true;
         const contacts = events.flatMap((event) => (event.type === 'contact' ? [event] : []));
-        playback = { plan, startedAt: performance.now(), done: resolve, contacts };
+        const begin = () => {
+          if (start) disc.position.set(...start);
+          trail.reset(disc.position);
+          trail.line.visible = true;
+          playback = { plan, startedAt: performance.now(), done: resolve, contacts };
+        };
+        // The player may have panned or zoomed away: bring the disc back into view before it flies.
+        if (start && !inView(start)) {
+          transition = {
+            from: currentView(),
+            to: cameraView(hole, 'lie', [start[0], start[2]]),
+            startedAt: performance.now(),
+            onArrive: begin,
+          };
+          return;
+        }
+        transition = undefined;
+        begin();
       }),
     dispose: () => {
       renderer.setAnimationLoop(null);

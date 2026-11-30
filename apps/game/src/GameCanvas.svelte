@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Hole, Vec2, Vec3 } from '@dgrpg/course-format';
 import { type CameraViewName, type HoleView, mountHoleView, type RegionDisplay } from '@dgrpg/renderer';
-import type { ThrowEvent } from '@dgrpg/sim';
+import type { Conditions, ThrowEvent } from '@dgrpg/sim';
 import { onMount } from 'svelte';
 
 type Screen = { readonly x: number; readonly y: number };
@@ -34,6 +34,8 @@ export const showView = (name: CameraViewName, lie?: Vec2) => view?.showView(nam
 export const setLie = (lie: Vec2) => view?.setLie(lie);
 export const setAim = (lie: Vec2, target: Vec2 | undefined, fade = 0) => view?.setAim(lie, target, fade);
 export const setPuttZone = (point: Vec3 | undefined) => view?.setPuttZone(point);
+export const setWeather = (conditions: Conditions | undefined, perception: number) =>
+  view?.setWeather(conditions, perception);
 export const showRegions = (display: RegionDisplay) => view?.showRegions(display);
 export const play = (events: readonly ThrowEvent[]) => view?.play(events) ?? Promise.resolve();
 </script>

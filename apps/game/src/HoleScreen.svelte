@@ -11,6 +11,7 @@ import {
   basketZoneLabel,
   basketZones,
   checkAction,
+  describeConditionsAt,
   distanceToBasket,
   holeResultLabel,
   lineBulge,
@@ -155,6 +156,21 @@ const plannedName = $derived(
   planned && hole.regions.find((region) => region.id === planned?.regionId)?.label,
 );
 
+// The shell can swap the player or the weather under a running hole (cheats, gear). Follow it without remounting.
+$effect(() => {
+  const { player: outside, conditions } = initial;
+  untrack(() => {
+    if (outside !== round.player || conditions !== round.conditions) {
+      round = { ...round, player: outside, conditions };
+    }
+  });
+});
+
+// Weather you can see (rain, wind lines) follows the round's conditions and what the player notices.
+$effect(() => {
+  canvas?.setWeather(round.conditions, round.player.perception ?? 2);
+});
+
 // Tell the course shell where the disc is, so a reload can put it back.
 // Only `round` may be a dependency: the callback reads and writes the shell's `game`, and tracking
 // that made this effect re-run about 1000 times (Svelte's loop limit) on every hole load.
@@ -251,6 +267,7 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
   <h1>{courseName}</h1>
   <p>Hole {holeNumber} of {holeCount} · Par {hole.par} · Strokes {round.strokes}</p>
   <p>{Math.round(distanceToBasket(round))} m to the basket</p>
+  <p class="hint">{describeConditionsAt(round.conditions, round.player.perception ?? 2)}</p>
 
   <div class="row" role="group" aria-label="Camera view">
     {#each views as view (view.name)}
@@ -328,10 +345,9 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
           <button
             type="button"
             class:active={throwType === type}
-            disabled={type !== 'backhand' && !player.throwTypes.includes(type)}
             onclick={() => (throwType = type)}
           >
-            {throwTypeLabels[type]}
+            {throwTypeLabels[type]}{#if type !== 'backhand' && !player.throwTypes.includes(type)}<small> untrained</small>{/if}
           </button>
         {/each}
       </div>
@@ -340,10 +356,9 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
           <button
             type="button"
             class:active={height === option}
-            disabled={option !== 'normal' && !player.shotHeights.includes(option)}
             onclick={() => (height = option)}
           >
-            {shotHeightLabels[option]}
+            {shotHeightLabels[option]}{#if option !== 'normal' && !player.shotHeights.includes(option)}<small> untrained</small>{/if}
           </button>
         {/each}
       </div>
@@ -352,10 +367,9 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
           <button
             type="button"
             class:active={line === shape}
-            disabled={shape !== 'straight' && !player.lines.includes(shape)}
             onclick={() => (line = shape)}
           >
-            {lineLabels[shape]}
+            {lineLabels[shape]}{#if shape !== 'straight' && !player.lines.includes(shape)}<small> untrained</small>{/if}
           </button>
         {/each}
       </div>

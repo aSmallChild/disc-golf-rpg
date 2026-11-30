@@ -7,6 +7,7 @@ import type { Course } from '@dgrpg/course-format';
 import {
   type Action,
   apply,
+  type Conditions,
   createRound,
   holeResultLabel,
   type Player,
@@ -66,6 +67,10 @@ export const withRound = (game: GameState, round: RoundState): GameState =>
 /** Swaps the player's gear-derived stats, e.g. after a loadout toggle. Odds change from the next shot. */
 export const withPlayer = (game: GameState, player: Player): GameState =>
   game.status === 'finished' ? game : { ...game, round: { ...game.round, player } };
+
+/** Replaces the weather of the hole in play (cheats and tests). The next hole gets its own weather again. */
+export const withConditions = (game: GameState, conditions: Conditions): GameState =>
+  game.status === 'finished' ? game : { ...game, round: { ...game.round, conditions } };
 
 /** Records the hole and moves on. The RNG carries over so one seed decides the whole game. */
 export const advanceHole = (game: GameState): GameState => {

@@ -12,18 +12,27 @@ import {
   toProgress,
   totalScore,
   wearInKit,
+  withConditions,
   withPlayer,
   withRound,
 } from '@dgrpg/career';
 import type { Course } from '@dgrpg/course-format';
 import { formatScore, type ItemSlot, type Loadout, type Player, type RoundState } from '@dgrpg/sim';
 import { onMount, untrack } from 'svelte';
+import CheatPanel from './CheatPanel.svelte';
+import { cheatMode } from './cheat-mode.svelte.ts';
 import { availableCourses, loadCourse, watchCourses } from './course-loader.ts';
 import HoleScreen from './HoleScreen.svelte';
 import KitPanel from './KitPanel.svelte';
 import Scorecard from './Scorecard.svelte';
 import ScreenFrame from './ScreenFrame.svelte';
-import { catalogue } from './sim-adapter.ts';
+import {
+  type Character,
+  type Conditions,
+  catalogue,
+  playerFromCharacter,
+  testerCharacter,
+} from './sim-adapter.ts';
 
 const {
   initialCourseId,
@@ -36,6 +45,7 @@ const {
   eventMode = false,
   kit: initialKit,
   playerFor,
+  character: baseCharacter,
 }: {
   initialCourseId: string | undefined;
   player: Player;
@@ -54,6 +64,8 @@ const {
   kit?: RoundKit | undefined;
   /** Builds the sim player for a worn loadout. */
   playerFor?: ((loadout: Loadout) => Player) | undefined;
+  /** The character playing, as the starting point for the cheat panel. Quick rounds have none. */
+  character?: Character | undefined;
 } = $props();
 
 // The picker can switch course, so the prop only seeds it.
@@ -72,6 +84,18 @@ let notice = $state<string | undefined>(undefined);
 let resumeOnce = untrack(() => resume);
 
 let latestLoad = 0;
+
+/** What the cheat panel edits. It starts from the real character, or the tester for a quick round. */
+let cheatCharacter = $state.raw<Character>(untrack(() => baseCharacter) ?? testerCharacter);
+
+const cheatCharacterChanged = (next: Character) => {
+  cheatCharacter = next;
+  if (game) game = withPlayer(game, playerFromCharacter(next));
+};
+
+const cheatConditionsChanged = (next: Conditions) => {
+  if (game) game = withConditions(game, next);
+};
 
 /** The one place the clock is read: a fresh seed per game. */
 const freshSeed = () => Date.now() >>> 0;
@@ -202,6 +226,14 @@ const total = $derived(current ? totalScore(current.scorecard) : undefined);
       <KitPanel {kit} canEdit={current ? holeIsOver(current) : false} onToggle={() => kit && applyKit(toggleKit(kit))} onWear={wear} />
     {/if}
     {#if notice}<p class="hint">{notice}</p>{/if}
+    {#if cheatMode.on && current}
+      <CheatPanel
+        character={cheatCharacter}
+        conditions={current.round.conditions}
+        onCharacter={cheatCharacterChanged}
+        onConditions={cheatConditionsChanged}
+      />
+    {/if}
     {#if loading && !current}
       <p class="hint">Loading course…</p>
     {/if}

@@ -27,6 +27,7 @@ Ordered by how much it unblocks. Each is a decision for you, not for AI.
 3. **Shot types**: Planned Shot lines, heights and throw types already exist in code. The idea file has not caught up.
 4. **Disc schema** (with durability, familiarity, brands): the sim has `disc.ts` with 6 lines and no disc data.
 5. **Skill progression** and **Progression lenses**: don't build the tree before you review these.
+6. **Accepted ideas that need numbers** (nerve-meter, tilt-anger, luck, shot-clock, skill-scoring, weather, player-stats): see [review/planning-readiness.md](review/planning-readiness.md) for the specific question per idea.
 6. **Accepted ideas that need numbers** (nerve-meter, tilt-anger, luck, shot-clock, skill-scoring, weather, player-stats). Each needs the user's numbers or a decision before it becomes a card.
 
 ## Housekeeping flags (AI found, user decides)

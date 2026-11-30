@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Character } from './character.ts';
 import { beginnerCharacter, playerFromCharacter, testerCharacter } from './character-player.ts';
-import { checkPlannedShot } from './planned.ts';
 import { puttReasons } from './putt.ts';
-import { apply, createRound, previewReasons } from './round.ts';
+import { apply, createRound, previewChance, previewReasons } from './round.ts';
 import {
   awardSkillPoints,
   buySkill,
@@ -74,20 +73,18 @@ describe('buying skills', () => {
 });
 
 describe('what bought nodes do', () => {
-  it('a beginner cannot Planned Shot until the node is bought', () => {
+  it('buying a Planned Shot node removes the untrained penalty', () => {
     const hole = flatHole();
-    const check = (character: Character) =>
-      checkPlannedShot(
-        hole,
-        playerFromCharacter(character),
-        hole.tee,
-        'near',
-        [30, 95],
-        'straight',
-        'backhand',
-      );
-    expect(check(beginnerCharacter).allowed).toBe(false);
-    expect(check(bought(beginnerCharacter, 'planned-upshot')).allowed).toBe(true);
+    const chance = (character: Character) =>
+      previewChance(createRound(hole, playerFromCharacter(character), 1), {
+        type: 'planned-shot',
+        regionId: 'near',
+        target: [30, 95],
+        line: 'straight',
+        throwType: 'backhand',
+        height: 'normal',
+      }) ?? 0;
+    expect(chance(bought(beginnerCharacter, 'planned-upshot')) - chance(beginnerCharacter)).toBe(45);
   });
 
   it('lists unlocks in tree order and always includes the basics', () => {

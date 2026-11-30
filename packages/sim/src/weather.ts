@@ -311,8 +311,11 @@ const rainLine = (conditions: Conditions, level: Perception): string => {
  * The weather line shown at a hole start. Low perception gets vague words, a middling one the wind direction,
  * a high one the numbers (`ideas/weather.md`).
  */
-export const describeConditions = (conditions: Conditions, character: Character): string => {
-  const level = perceptionOf(character);
+export const describeConditions = (conditions: Conditions, character: Character): string =>
+  describeConditionsAt(conditions, perceptionOf(character));
+
+/** The same line for a perception level, for screens that only have the `Player`. */
+export const describeConditionsAt = (conditions: Conditions, level: Perception): string => {
   const { speed, dir } = conditions.wind;
   const rain = rainLine(conditions, level);
   const light = level === 0 ? unsureLight(conditions) : lightWords[conditions.timeOfDay];

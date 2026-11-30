@@ -24,7 +24,7 @@ The sim, renderer, menus, career prototype, saves and three hand-built holes exi
 
 ## Review (built, needs your hand check in the browser)
 Moves to Done when you say so. The a1 to a4, b1 to b6 notes and the character contract are in `plans/archive/notes/` (reference only).
-[course-files](notes/course-files.md), [round-loop](notes/round-loop.md), [local-saves](notes/local-saves.md), [a1-modifiers-and-character](archive/notes/a1-modifiers-and-character.md), [a2-skill-tree-v1](archive/notes/a2-skill-tree-v1.md), [a3-inventory-and-gear](archive/notes/a3-inventory-and-gear.md), [a4-weather-v1](archive/notes/a4-weather-v1.md), [b1](archive/notes/b1-app-shell-and-menu.md) to [b6](archive/notes/b6-career-mode.md) (menus, shop, stats, career prototype), [round-log-and-tone](notes/round-log-and-tone.md) (partly built), [luck-v1](notes/luck-v1.md) (seam built, effects off).
+[play-fixes-2026-12-01](notes/play-fixes-2026-12-01.md) (nothing locked, camera before throw, cheat panel, weather shown), [course-files](notes/course-files.md), [round-loop](notes/round-loop.md), [local-saves](notes/local-saves.md), [a1-modifiers-and-character](archive/notes/a1-modifiers-and-character.md), [a2-skill-tree-v1](archive/notes/a2-skill-tree-v1.md), [a3-inventory-and-gear](archive/notes/a3-inventory-and-gear.md), [a4-weather-v1](archive/notes/a4-weather-v1.md), [b1](archive/notes/b1-app-shell-and-menu.md) to [b6](archive/notes/b6-career-mode.md) (menus, shop, stats, career prototype), [round-log-and-tone](notes/round-log-and-tone.md) (partly built), [luck-v1](notes/luck-v1.md) (seam built, effects off).
 
 ## Backlog (not started, in rough order)
 Each waits for a free Ready slot and for its ideas to be accepted.

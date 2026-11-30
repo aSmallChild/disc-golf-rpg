@@ -84,23 +84,14 @@ type Plan =
   | { readonly kind: 'planned-putt'; readonly zone: BasketZone };
 
 const planFor = (state: RoundState, action: Action): Plan | Refusal => {
-  const { hole, player, lie } = state;
+  const { hole, lie } = state;
   switch (action.type) {
     case 'standard-shot':
       return shotKind(state) === 'putt'
         ? { kind: 'putt' }
         : { kind: 'throw', target: action.target, style: { kind: 'standard' } };
     case 'planned-shot': {
-      const check = checkPlannedShot(
-        hole,
-        player,
-        lie,
-        action.regionId,
-        action.target,
-        action.line,
-        action.throwType,
-        action.height,
-      );
+      const check = checkPlannedShot(hole, lie, action.regionId, action.target);
       return check.allowed
         ? {
             kind: 'throw',
@@ -116,7 +107,7 @@ const planFor = (state: RoundState, action: Action): Plan | Refusal => {
         : check;
     }
     case 'planned-putt': {
-      const check = checkPlannedPutt(hole, player, lie);
+      const check = checkPlannedPutt(hole, lie);
       return check.allowed ? { kind: 'planned-putt', zone: action.zone } : check;
     }
   }

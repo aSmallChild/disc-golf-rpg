@@ -28,6 +28,7 @@ One flow for every task and every agent. Full reasoning is in `plans/notes/agent
 - **Vertical slices.** A card ends with something playable or a scenario test a person can read. No layer-only cards.
 - **One writer per area.** Parallel agents only on disjoint packages.
 - **Names match everywhere.** Code, docs and UI use the glossary in `docs/engine.md`. A display name that differs from the code name (Planned Shot, shown as Big Brained Shot) lives in one constant.
+- **Every feature is testable with cheats.** The cheat panel (`apps/game/src/CheatPanel.svelte`, on via Settings or `?cheats`) edits plain data: character attributes, skills, gear, and the hole's weather. Anything stored in a registry (`skillTree`, `catalogue`, `attributeLabels`) shows up there by itself. A card that adds state the panel cannot reach (tilt, nerve, a new weather field) adds the control in the same change, and its note's Scenarios say how to reach it with cheats.
 - **Don't expand scope.** Out-of-scope findings go to the note's "Open questions", not into the diff.
 - **No new package or dependency** without the user's approval.
 - **Course generation is parked.** Don't work on it unless asked; then it follows this same flow, using the stages and gates in `plans/notes/course-generation.md`.

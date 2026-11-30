@@ -5,7 +5,7 @@ import type { ThrowEvent } from './events.ts';
 import { type FlightLeg, flightPoint, legEnd } from './flight.ts';
 import { distance2, toVec2 } from './geometry.ts';
 import { type Player, tester } from './player.ts';
-import { type Action, apply, createRound, previewReasons } from './round.ts';
+import { type Action, apply, createRound, previewChance, previewReasons } from './round.ts';
 import { flatHole } from './test-hole.ts';
 import { rangeFor } from './throw.ts';
 import { trunkReasons } from './trees.ts';
@@ -264,8 +264,13 @@ describe('low-ceiling shots', () => {
     ).toBe(Math.round(tester.maxRange * 0.75));
   });
 
-  it('is locked until the player can throw it', () => {
-    const round = createRound(withTrees(), { ...tester, shotHeights: ['normal'] }, 1);
-    expect(apply(round, planned(target, 'low')).events).toEqual([]);
+  it('is allowed without the skill, at a penalty', () => {
+    const trained = createRound(withTrees(), tester, 1);
+    const untrained = createRound(withTrees(), { ...tester, shotHeights: ['normal'] }, 1);
+    const gap =
+      (previewChance(trained, planned(target, 'low')) ?? 0) -
+      (previewChance(untrained, planned(target, 'low')) ?? 0);
+    expect(gap).toBe(20);
+    expect(apply(untrained, planned(target, 'low')).events.length).toBeGreaterThan(0);
   });
 });

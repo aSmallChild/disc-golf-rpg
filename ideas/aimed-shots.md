@@ -20,7 +20,8 @@ Each choice shows a success chance computed from stats, skills, gear, and condit
 - A **Planned Shot uses more action points than a Standard Shot** (see `shot-clock.md`).
 - A Planned Shot **needs to be unlocked**, or relies on a level of skill.
 - It might be unlocked separately by skills for **putts, upshots, and drives**, told apart by distance.
-- **The beginner starts with no Planned Shots unlocked.** For play-testing, a testing profile has every Planned Shot and line unlocked until the skill tree exists (2026-11-01).
+- **Decision 2026-12-01 (user): nothing is locked.** Every Planned Shot kind, line, throw type and height is always available. What the player has not learned costs a large chance penalty (shown in the breakdown as "Untrained ..."), and aiming past the range costs more the further over it is. Unlocking by skill now means removing that penalty. Numbers are placeholders in `packages/sim/src/tuning.ts` (`untrainedTuning`).
+- **The beginner starts with no Planned Shots learned.** For play-testing, a testing profile has every Planned Shot and line unlocked until the skill tree exists (2026-11-01).
 - Tilted camera.
 - The player hovers over different parts of the fairway. Regions are selectable.
 - Sometimes, depending on skill, **lines** need to be aimed.

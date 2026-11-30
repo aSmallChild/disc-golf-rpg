@@ -30,6 +30,22 @@ export const attributeTuning = {
   checkPerPoint: 10,
 } as const;
 
+/**
+ * Nothing is locked, so what a player has not learned costs chance points instead (`untrained.ts`).
+ * Placeholders *(suggestion)*: the user asked for "very low chance", not a number.
+ */
+export const untrainedTuning = {
+  /** A Planned Shot kind (putt, upshot, drive) the player has not learned. */
+  kind: 45,
+  line: 20,
+  throwType: 20,
+  height: 20,
+  /** Aiming past the range: this base, plus this many points per whole range over, up to the cap. */
+  beyondRangeBase: 10,
+  beyondRangePerRange: 50,
+  beyondRangeCap: 60,
+} as const;
+
 /** Weather (A4). Wind speeds are m/s; chance values are points; range, scatter and roll values are percent. */
 export const weatherTuning = {
   /** A new gust level holds for at least this many throws. */

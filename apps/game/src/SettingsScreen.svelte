@@ -1,4 +1,5 @@
 <script lang="ts">
+import { cheatMode } from './cheat-mode.svelte.ts';
 import { profile, replaceSave } from './profile.svelte.ts';
 import ScreenFrame from './ScreenFrame.svelte';
 import { downloadSave, importFile } from './storage.ts';
@@ -33,6 +34,13 @@ const onPick = async (event: Event & { currentTarget: HTMLInputElement }) => {
   </div>
   <p class="hint">Importing replaces everything saved in this browser.</p>
   {#if message}<p>{message}</p>{/if}
+
+  <h2>Testing</h2>
+  <label class="cheat">
+    <input type="checkbox" checked={cheatMode.on} onchange={(event) => cheatMode.set(event.currentTarget.checked)} />
+    Cheats: show the cheat panel while playing (edit attributes, skills, gear and weather)
+  </label>
+  <p class="hint">Also on whenever the game is opened with <code>?cheats</code> in the address.</p>
   {#if profile.problem}<p class="bad">{profile.problem}</p>{/if}
 </ScreenFrame>
 

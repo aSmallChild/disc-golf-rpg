@@ -5,7 +5,15 @@ import { distance2 } from './geometry.ts';
 import { curveDirection } from './lines.ts';
 import { checkPlannedShot, plannedKindFor } from './planned.ts';
 import { beginner, type Player, type ShotHeight, type ThrowLine, type ThrowType, tester } from './player.ts';
-import { type Action, apply, createRound, previewChance, previewReasons, type RoundState } from './round.ts';
+import {
+  type Action,
+  apply,
+  checkAction,
+  createRound,
+  previewChance,
+  previewReasons,
+  type RoundState,
+} from './round.ts';
 import { flatHole } from './test-hole.ts';
 
 const seeds = Array.from({ length: 300 }, (_, index) => index + 1);
@@ -49,45 +57,52 @@ describe('planned shots', () => {
     expect(plannedKindFor([0, 0], [0, 81])).toBe('drive');
   });
 
-  it('are all locked for a beginner, and say why', () => {
+  it('are open to a beginner, but untrained: the reason shows and the chance drops', () => {
     const hole = flatHole();
-    const upshot = checkPlannedShot(hole, beginner, hole.tee, 'near', nearTarget, 'straight', 'backhand');
-    expect(upshot.allowed).toBe(false);
-    expect(!upshot.allowed && upshot.why).toContain('Big Brained Upshot');
     const round = createRound(hole, beginner, 9);
-    const result = apply(round, planned('near', nearTarget));
-    expect(result.state).toBe(round);
-    expect(result.events).toEqual([]);
-    expect(previewChance(round, planned('near', nearTarget))).toBeUndefined();
-    expect(previewReasons(round, planned('near', nearTarget))).toEqual([]);
+    expect(checkAction(round, planned('near', nearTarget)).allowed).toBe(true);
+    const sources = previewReasons(round, planned('near', nearTarget)).map((reason) => reason.source);
+    expect(sources).toContain('Untrained Big Brained Upshot');
+    const trained = createRound(hole, { ...beginner, plannedShots: ['upshot'] }, 9);
+    const gap =
+      (previewChance(trained, planned('near', nearTarget)) ?? 0) -
+      (previewChance(round, planned('near', nearTarget)) ?? 0);
+    expect(gap).toBe(45);
+    expect(previewChance(round, planned('near', nearTarget)) ?? 100).toBeLessThan(
+      previewChance(round, standard(nearTarget)) ?? 0,
+    );
   });
 
   it('are all open to the testing profile, at both lengths', () => {
     const hole = flatHole();
-    const upshot = checkPlannedShot(hole, tester, hole.tee, 'near', nearTarget, 'hyzer', 'backhand');
-    const drive = checkPlannedShot(hole, tester, hole.tee, 'far', farTarget, 'anhyzer', 'backhand');
+    const upshot = checkPlannedShot(hole, hole.tee, 'near', nearTarget);
+    const drive = checkPlannedShot(hole, hole.tee, 'far', farTarget);
     expect(upshot.allowed && upshot.kind).toBe('upshot');
     expect(drive.allowed && drive.kind).toBe('drive');
   });
 
-  it('rejects locked lines, unknown regions, targets outside the region, and putts', () => {
+  it('rejects unknown regions, targets outside the region, and putts', () => {
     const hole = flatHole();
-    const straightOnly: Player = { ...tester, lines: ['straight'] };
-    expect(
-      checkPlannedShot(hole, straightOnly, hole.tee, 'near', nearTarget, 'straight', 'backhand').allowed,
-    ).toBe(true);
-    expect(
-      checkPlannedShot(hole, straightOnly, hole.tee, 'near', nearTarget, 'hyzer', 'backhand').allowed,
-    ).toBe(false);
-    expect(
-      checkPlannedShot(hole, tester, hole.tee, 'nowhere', nearTarget, 'straight', 'backhand').allowed,
-    ).toBe(false);
-    expect(checkPlannedShot(hole, tester, hole.tee, 'near', farTarget, 'straight', 'backhand').allowed).toBe(
-      false,
-    );
-    expect(checkPlannedShot(hole, tester, [30, 25], 'far', [30, 45], 'straight', 'backhand').allowed).toBe(
-      false,
-    );
+    expect(checkPlannedShot(hole, hole.tee, 'nowhere', nearTarget).allowed).toBe(false);
+    expect(checkPlannedShot(hole, hole.tee, 'near', farTarget).allowed).toBe(false);
+    expect(checkPlannedShot(hole, [30, 25], 'far', [30, 45]).allowed).toBe(false);
+  });
+
+  it('charges for a line, throw type or height the player has not learned, instead of refusing', () => {
+    const hole = flatHole();
+    const learned: Player = {
+      ...tester,
+      lines: ['straight'],
+      throwTypes: ['backhand'],
+      shotHeights: ['normal'],
+    };
+    const chance = (player: Player, line: ThrowLine, type: ThrowType, height: ShotHeight) =>
+      previewChance(createRound(hole, player, 3), planned('near', nearTarget, line, type, height)) ?? 0;
+    const base = chance(learned, 'straight', 'backhand', 'normal');
+    expect(base - chance(learned, 'anhyzer', 'backhand', 'normal')).toBe(25); // line 20 plus the line's own -5
+    expect(base - chance(learned, 'straight', 'forehand', 'normal')).toBe(20);
+    expect(base - chance(learned, 'straight', 'backhand', 'low')).toBe(28); // 20, the low ceiling's -5, and 3 for its shorter range
+    expect(chance(tester, 'straight', 'forehand', 'normal')).toBe(base);
   });
 
   it('gives a better release chance than a Standard Shot, with the reason listed', () => {
@@ -144,16 +159,6 @@ describe('planned shots', () => {
       return xs.reduce((sum, x) => sum + x, 0) / xs.length;
     };
     expect(meanX(false)).toBeLessThan(meanX(true));
-  });
-
-  it('refuses a forehand the player has not unlocked', () => {
-    const hole = flatHole();
-    const backhandOnly: Player = { ...tester, throwTypes: ['backhand'] };
-    const check = checkPlannedShot(hole, backhandOnly, hole.tee, 'near', nearTarget, 'hyzer', 'forehand');
-    expect(check.allowed).toBe(false);
-    expect(
-      checkPlannedShot(hole, beginner, hole.tee, 'near', nearTarget, 'straight', 'forehand').allowed,
-    ).toBe(false);
   });
 
   it('reports the same chance it rolls against', () => {

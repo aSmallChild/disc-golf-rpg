@@ -127,6 +127,7 @@ const continueLast = () => {
   <PlayScreen
     initialCourseId={screen.courseId || undefined}
     player={entry ? playerFromCharacter(entry.character) : tester}
+    character={entry?.character}
     resume={screen.resume ? entry?.game : undefined}
     kit={entry ? kitFor(entry.character.loadout, entry.character.inventory, entry.loadouts, screen.secondLoadoutId) : undefined}
     playerFor={entry ? (loadout) => playerFromCharacter({ ...entry.character, loadout }) : undefined}

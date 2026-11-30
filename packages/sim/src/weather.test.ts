@@ -13,7 +13,7 @@ import type { Character } from './character.ts';
 import { beginnerCharacter, playerFromCharacter } from './character-player.ts';
 import { type Conditions, calmDay } from './conditions.ts';
 import { equip } from './gear.ts';
-import { beginner, type Player } from './player.ts';
+import { beginner, type Player, tester } from './player.ts';
 import { puttChance } from './putt.ts';
 import { apply, createRound, previewReasons } from './round.ts';
 import { flatHole } from './test-hole.ts';
@@ -216,7 +216,7 @@ describe('weather in the chances', () => {
     const wet = puttChance(beginner, [30, 25], hole.basket, withConditions(steady(0, 0, { rain: 1 })));
     expect(wet).toBe(dry - 2);
     const planned = (conditions: Conditions) =>
-      plannedPuttChance(beginner, [30, 25], hole.basket, 'band', withConditions(conditions));
+      plannedPuttChance(tester, [30, 25], hole.basket, 'band', withConditions(conditions));
     expect(planned(steady(0, 0, { rain: 2 }))).toBe(planned(calmDay) - 4);
   });
 

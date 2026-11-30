@@ -67,15 +67,15 @@ const digest = (hole: Hole, player: Player, planned: boolean): string =>
 
 describe('golden rounds (identical seeds, identical events)', () => {
   it('beginner on the flat hole', () => {
-    expect(digest(flatHole(), beginner, false)).toBe('64f39aee');
+    expect(digest(flatHole(), beginner, false)).toBe('a5076175');
   });
   it('beginner in the forest', () => {
-    expect(digest(forest(), beginner, false)).toBe('ad220bd5');
+    expect(digest(forest(), beginner, false)).toBe('8ece9b97');
   });
   it('tester planning on the flat hole', () => {
-    expect(digest(flatHole(), tester, true)).toBe('8db53a5d');
+    expect(digest(flatHole(), tester, true)).toBe('5c72cc9b');
   });
   it('tester planning in the forest', () => {
-    expect(digest(forest(), tester, true)).toBe('db131b40');
+    expect(digest(forest(), tester, true)).toBe('9c5733fb');
   });
 });

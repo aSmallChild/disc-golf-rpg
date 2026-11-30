@@ -5,7 +5,15 @@ import type { ThrowEvent } from './events.ts';
 import { legEnd } from './flight.ts';
 import { distance2 } from './geometry.ts';
 import { beginner, tester } from './player.ts';
-import { type Action, apply, checkAction, createRound, previewChance, type RoundState } from './round.ts';
+import {
+  type Action,
+  apply,
+  checkAction,
+  createRound,
+  previewChance,
+  previewReasons,
+  type RoundState,
+} from './round.ts';
 import { flatHole } from './test-hole.ts';
 
 const seeds = Array.from({ length: 300 }, (_, index) => index + 1);
@@ -19,15 +27,18 @@ const lastMove = (events: readonly ThrowEvent[]) =>
 const runs = (zone: BasketZone) => seeds.map((seed) => apply(at(seed), putt(zone)));
 
 describe('basket zones (Big Brained Putt)', () => {
-  it('are locked for a beginner, and only open inside circle 1 outside tap-in range', () => {
-    expect(checkAction(at(1, beginner), putt('centre-chains')).allowed).toBe(false);
+  it('are open to a beginner at a penalty, and only inside circle 1 outside tap-in range', () => {
+    expect(checkAction(at(1, beginner), putt('centre-chains')).allowed).toBe(true);
     expect(checkAction(at(1), putt('centre-chains')).allowed).toBe(true);
     const far = { ...at(1), lie: [30, 60] as const };
     expect(checkAction(far, putt('centre-chains')).allowed).toBe(false);
     const tapIn = { ...at(1), lie: [30, 21] as const };
     expect(checkAction(tapIn, putt('centre-chains')).allowed).toBe(false);
-    const refused = apply(at(1, beginner), putt('pole'));
-    expect(refused.events).toEqual([]);
+    const sources = previewReasons(at(1, beginner), putt('centre-chains')).map((reason) => reason.source);
+    expect(sources).toContain('Untrained Big Brained Putt');
+    expect(previewReasons(at(1), putt('centre-chains')).map((reason) => reason.source)).not.toContain(
+      'Untrained Big Brained Putt',
+    );
   });
 
   it('rolls against the chance it previews', () => {
