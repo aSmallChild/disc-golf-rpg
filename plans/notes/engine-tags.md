@@ -1,5 +1,5 @@
 ---
-status: ready
+status: in-progress
 size: L
 path: critical
 ideas: [item-design-principle.md, skill-feedback.md, skill-scoring.md]
@@ -79,6 +79,21 @@ Fixed phases: base, then all `add`, then all `scale` (summed, then applied once)
 
 ### 8. Package layout
 New files in `packages/sim/src/engine/`: `tags.ts` (registry, `implies`, closure), `situation.ts`, `effect.ts` (types), `resolve.ts` (select, fold), `thresholds.ts`. Content stays where it is (`gear.ts`, `skill-tree.ts`, `weather.ts`) but only exports data plus `effectsOf`. No imports upward. Pure functions, no classes.
+
+## Prototype status (2026-12-01, steps 1 and 2 built)
+Code is in `packages/sim/src/engine/` (not yet used by `throw.ts`, `putt.ts` or `trees.ts`, and not exported from the sim index).
+- `tags.ts`: `ancestorsOf`, `closureOf` (path ancestors plus the `implies` table), `validateTagTable`.
+- `vocabulary.ts`: the tag list and `tagTable`. Stat tags (`chance/putt`, `distance/release`, ...) are generated from the roll names.
+- `effect.ts`: `Effect`, `TagMatch`, `Change`, three hooks.
+- `resolve.ts`: `situationOf`, `mismatch`, `resolveStat` (add, then summed scale, then clamp; stable order; stack groups; returns `applied` and `skipped` with reasons), `isUnlocked`, `afterChanges`.
+- `adapter.ts`: `conditionTags` (numbers become bucket tags: hot from 25 C, cold to 5 C, strong wind from 6 m/s, all *(suggestion)*), `matchFromTest`, `effectsFromModifiers`. Temporary bridge.
+- Tests: `engine.test.ts` (15 cases for hierarchy, matching, folding, unlocks, after) and `parity.test.ts`: for 5 characters (beginner, tester, all skills, with and without all 5 gear items) in 36 weathers for every roll and stat kind, the engine gives the same number as the old `characterSource` pipeline. All pass.
+
+Changes to the design made while building:
+- **Three hooks, not six.** `available`, `modify`, `after`. Which number a `modify` effect touches is the stat tag (`chance/putt`, `distance/release`, `cost/ap`), so `chance`, `distance` and `scatter` are not separate hooks.
+- **Numbers become buckets.** The only numeric test in today's gear is "25 degrees or more". The adapter throws for a threshold with no bucket, so a new threshold forces a decision: add a bucket tag (the design's answer to open question 4).
+- **Continuous sources compile to effects per throw.** `weatherSource` (wind head, tail and cross components) needs the hole, lie and direction. It stays code, but returns `Effect`s for this one throw; the effects it returns are still plain data and appear in the breakdown the same way. Not built yet (step 3).
+- **Skill scaling** (`perStroke`, `backfire`) stays where `gearModifiers` computes it: it resolves to a number when the character is compiled to effects, so the engine never sees a skill formula.
 
 ## Steps (strangler migration, each step keeps `pnpm test` green)
 1. **Write the vocabulary.** `tags.ts` with the tag list and `implies`. Test: closure of `weather/rain/heavy` includes `weather/rain` and `weather`. Test: every tag used in content is registered.
