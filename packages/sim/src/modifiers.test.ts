@@ -59,6 +59,8 @@ describe('playerFromCharacter', () => {
       shotHeights: ['normal'],
       mastered: [],
       carrying: [],
+      composure: 2,
+      touch: 2,
       discs: starterDiscs,
       perception: 0,
       rules: [],
@@ -72,6 +74,7 @@ describe('playerFromCharacter', () => {
     expect(strong.rules?.map((rule) => [rule.roll, rule.value, rule.label])).toEqual([
       ['release', 3, 'Touch (3)'],
       ['putt', 3, 'Touch (3)'],
+      ['tree', 2, 'Touch (3)'],
     ]);
     const weak = playerFromCharacter({ ...base, attributes: { ...base.attributes, touch: 1 } });
     expect(weak.rules?.[0]?.value).toBe(-3);

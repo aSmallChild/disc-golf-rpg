@@ -45,6 +45,10 @@ export type Player = {
   readonly discs?: readonly OwnedDisc[];
   /** Ids of the gear worn, so pre-shot actions know what is on hand (`prep.ts`). */
   readonly carrying?: readonly string[];
+  /** Composure attribute (`composure.ts`). Missing means the baseline. */
+  readonly composure?: number;
+  /** Touch attribute, the dexterity of the game: it steadies a low meter and helps around trees. */
+  readonly touch?: number;
   /** What is mastered, out of what is learned: gives a bonus instead of just no penalty (`training.ts`). */
   readonly mastered?: readonly TrainingKey[];
   /** How much of the weather the character notices (`attributes.ts`). Missing means everything. */

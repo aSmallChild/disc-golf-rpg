@@ -57,6 +57,12 @@ export type Disc = {
   readonly turn: number;
   readonly fade: number;
   readonly tone: NameTone;
+  /**
+   * How it really flies, hidden from the player: below 0 understable, 0 stable for its mold, above 0 overstable.
+   * The flight numbers are a rough guide stamped on the disc and never change. This is what changes as it
+   * wears (`stabilityOf`), and it need not agree with the numbers.
+   */
+  readonly stability: number;
 };
 
 const hot: ConditionTest = { minTemperature: 25 };
@@ -162,6 +168,7 @@ const disc = (
   brand: string,
   type: DiscType,
   flight: readonly [speed: number, glide: number, turn: number, fade: number],
+  stability: number,
   tone: NameTone = 'neutral',
 ): Disc => ({
   id,
@@ -172,33 +179,35 @@ const disc = (
   glide: flight[1],
   turn: flight[2],
   fade: flight[3],
+  stability,
   tone,
 });
 
 export const discCatalogue: readonly Disc[] = [
-  disc('faith', 'Faith', 'attitude-64', 'putter', [3, 4, 0, 1], 'virtue'),
-  disc('dash', 'Dash', 'attitude-64', 'midrange', [5, 5, -1, 1]),
-  disc('soar', 'Soar', 'attitude-64', 'driver', [10, 6, -2, 2]),
-  disc('rookie', 'Rookie', 'nova', 'putter', [2, 3, 0, 1]),
-  disc('pilot', 'Pilot', 'nova', 'midrange', [4, 4, -1, 1]),
-  disc('honor', 'Honor', 'nova', 'driver', [9, 5, -1, 3], 'virtue'),
-  disc('fuse', 'Fuse', 'dynamite', 'putter', [3, 3, 0, 2]),
-  disc('boomstick', 'Boomstick', 'dynamite', 'driver', [11, 5, -2, 2]),
-  disc('destroyer', 'Destroyer', 'dynamite', 'driver', [12, 5, -1, 3], 'vice'),
-  disc('tack', 'Tack', 'discrift', 'putter', [3, 3, 0, 2]),
-  disc('mudslinger', 'Mudslinger', 'discrift', 'midrange', [5, 4, -1, 2]),
-  disc('wraith', 'Wraith', 'discrift', 'driver', [11, 6, -2, 2], 'vice'),
-  disc('plot', 'Plot', 'kastaplot', 'putter', [2, 3, 0, 2]),
-  disc('anchor', 'Anchor', 'kastaplot', 'midrange', [5, 3, 0, 3]),
-  disc('keel', 'Keel', 'kastaplot', 'driver', [9, 4, 0, 4]),
-  disc('postulate', 'Postulate', 'axiomatic', 'putter', [3, 3, 0, 2], 'science'),
-  disc('theorem', 'Theorem', 'axiomatic', 'midrange', [5, 5, -1, 1], 'science'),
-  disc('quantum', 'Quantum', 'axiomatic', 'driver', [10, 5, -2, 2], 'science'),
-  disc('envy', 'Envy', 'axiomatic', 'putter', [2, 3, 0, 1], 'vice'),
+  // The flight numbers are a rough guide. The last number before the tone is how it really flies.
+  disc('faith', 'Faith', 'attitude-64', 'putter', [3, 4, 0, 1], -0.3, 'virtue'),
+  disc('dash', 'Dash', 'attitude-64', 'midrange', [5, 5, -1, 1], -1.2),
+  disc('soar', 'Soar', 'attitude-64', 'driver', [10, 6, -2, 2], -1.5),
+  disc('rookie', 'Rookie', 'nova', 'putter', [2, 3, 0, 1], 0),
+  disc('pilot', 'Pilot', 'nova', 'midrange', [4, 4, -1, 1], -1),
+  disc('honor', 'Honor', 'nova', 'driver', [9, 5, -1, 3], 0.8, 'virtue'),
+  disc('fuse', 'Fuse', 'dynamite', 'putter', [3, 3, 0, 2], 0.6),
+  disc('boomstick', 'Boomstick', 'dynamite', 'driver', [11, 5, -2, 2], -0.8),
+  disc('destroyer', 'Destroyer', 'dynamite', 'driver', [12, 5, -1, 3], 1.4, 'vice'),
+  disc('tack', 'Tack', 'discrift', 'putter', [3, 3, 0, 2], 0.2),
+  disc('mudslinger', 'Mudslinger', 'discrift', 'midrange', [5, 4, -1, 2], -0.6),
+  disc('wraith', 'Wraith', 'discrift', 'driver', [11, 6, -2, 2], -1.2, 'vice'),
+  disc('plot', 'Plot', 'kastaplot', 'putter', [2, 3, 0, 2], 0.9),
+  disc('anchor', 'Anchor', 'kastaplot', 'midrange', [5, 3, 0, 3], 1.5),
+  disc('keel', 'Keel', 'kastaplot', 'driver', [9, 4, 0, 4], 2.2),
+  disc('postulate', 'Postulate', 'axiomatic', 'putter', [3, 3, 0, 2], 0.4, 'science'),
+  disc('theorem', 'Theorem', 'axiomatic', 'midrange', [5, 5, -1, 1], -1.4, 'science'),
+  disc('quantum', 'Quantum', 'axiomatic', 'driver', [10, 5, -2, 2], -1.1, 'science'),
+  disc('envy', 'Envy', 'axiomatic', 'putter', [2, 3, 0, 1], -0.2, 'vice'),
 ];
 
 /** The disc a character finds, outside any gameplay: a stable mid with no phone number on the back. */
-const starterModel: Disc = disc('unmarked-mid', 'Unmarked midrange', 'unmarked', 'midrange', [5, 4, 0, 2]);
+const starterModel: Disc = disc('unmarked-mid', 'Unmarked midrange', 'unmarked', 'midrange', [5, 4, 0, 2], 0);
 
 /** Not sold: it has no brand, so it has no theme. */
 export const unmarkedBrand: Brand = {
@@ -274,6 +283,7 @@ export const normaliseDiscs = (raw: unknown): readonly OwnedDisc[] => {
  */
 export const beatIn = (wear: number): number => 1 - Math.exp(-Math.max(0, wear) / tune.wearScale);
 
+/** The numbers stamped on a disc. They are a rough guide and never change as it wears. */
 export type Flight = {
   readonly speed: number;
   readonly glide: number;
@@ -284,46 +294,51 @@ export type Flight = {
 /** What a disc is worth next to a new one: a beaten-in disc sells for less. */
 export const wornPriceFactor = (wear: number): number => 1 - beatIn(wear) * tune.wornSellPenalty;
 
-/** The flight numbers today: a worn disc turns more and fades less, so it grows understable. */
-export const flightOf = (model: Disc, wear: number): Flight => {
-  const worn = beatIn(wear);
-  return {
-    speed: model.speed,
-    glide: model.glide,
-    turn: Math.round((model.turn - worn * tune.turnLoss) * 10) / 10,
-    fade: Math.max(0, Math.round((model.fade - worn * tune.fadeLoss) * 10) / 10),
-  };
-};
+export const flightOf = (model: Disc): Flight => ({
+  speed: model.speed,
+  glide: model.glide,
+  turn: model.turn,
+  fade: model.fade,
+});
 
 /**
- * Stability: 0 for a stable disc, above for overstable (it fades hard), below for understable (it turns over).
- * Turn is zero or negative, fade is zero or positive.
+ * How the disc really flies now: its own hidden stability, less as it is beaten in. So a disc grows
+ * understable whatever its numbers say, and two discs with the same numbers can fly differently.
  */
-export const stabilityOf = (flight: Flight): number => flight.turn + flight.fade - tune.stableNet;
+export const stabilityOf = (model: Disc, wear: number): number =>
+  model.stability - beatIn(wear) * tune.stabilityLoss;
 
 /** How far a disc bows sideways on its own, as a fraction of the throw (+ = right of the throw, backhand). */
-export const discBulge = (flight: Flight): number => stabilityOf(flight) * tune.bulgePerStability;
+export const discBulge = (stability: number): number => stability * tune.bulgePerStability;
 
-export const stabilityWord = (flight: Flight): string => {
-  const stability = stabilityOf(flight);
-  return stability > 1.5
+/** How a thrown disc feels. The shop does not say this: you only learn it by throwing the disc. */
+export const stabilityWord = (stability: number): string =>
+  stability > 1.2
     ? 'overstable'
-    : stability > 0.5
+    : stability > 0.4
       ? 'a little overstable'
-      : stability >= -0.5
+      : stability >= -0.4
         ? 'stable'
-        : stability >= -1.5
+        : stability >= -1.2
           ? 'a little understable'
           : 'understable';
-};
 
-export type HeldDisc = { readonly owned: OwnedDisc; readonly model: Disc; readonly flight: Flight };
+export type HeldDisc = {
+  readonly owned: OwnedDisc;
+  readonly model: Disc;
+  /** The stamped numbers. */
+  readonly flight: Flight;
+  /** The real stability today. */
+  readonly stability: number;
+};
 
 /** The disc in hand, as the player's bag has it right now. */
 export const heldDisc = (player: Pick<Player, 'discs'>, uid: string | undefined): HeldDisc | undefined => {
   const owned = uid === undefined ? undefined : player.discs?.find((candidate) => candidate.uid === uid);
   const model = owned ? discById(owned.model) : undefined;
-  return owned && model ? { owned, model, flight: flightOf(model, owned.wear) } : undefined;
+  return owned && model
+    ? { owned, model, flight: flightOf(model), stability: stabilityOf(model, owned.wear) }
+    : undefined;
 };
 
 /** A copy of the player with the disc worn by `amount`. */
@@ -444,15 +459,19 @@ const hookLine = (hook: ItemHook): string => {
   return `${what}${when} (${hook.label})${fade}`;
 };
 
-/** Tooltip lines for a model, from the data, so the text cannot drift from the rules. */
-export const discEffects = (id: DiscId, wear = 0): readonly string[] => {
+/**
+ * Tooltip lines for a model, from the data, so the text cannot drift from the rules. The stamped numbers
+ * are a rough guide. How it feels (`known`) is only told once the player has thrown that disc.
+ */
+export const discEffects = (id: DiscId, wear = 0, known = false): readonly string[] => {
   const picked = discById(id);
   const brand = picked ? brandOf(picked) : undefined;
   if (!picked || !brand) return [];
   const range = (picked.speed - tune.baseSpeed) * tune.rangePerSpeed;
-  const flight = flightOf(picked, wear);
   return [
-    `Flies ${stabilityWord(flight)} (turn ${flight.turn}, fade ${flight.fade})${wear > 0 ? `, beaten in ${Math.round(beatIn(wear) * 100)}%` : ''}`,
+    known
+      ? `Feels ${stabilityWord(stabilityOf(picked, wear))}${wear > 0 ? `, beaten in ${Math.round(beatIn(wear) * 100)}%` : ''} (the numbers are only a rough guide)`
+      : 'Flight numbers are a rough guide: you learn how it really flies by throwing it',
     `${signed(range)}% range for speed ${picked.speed}${picked.speed > tune.comfortSpeed ? ', and harder to control while your driving is above par' : ''}`,
     ...(picked.type === 'putter' ? [`${signed(tune.putterPutt)} chance on putts (putter grip)`] : []),
     ...(picked.type === 'driver'

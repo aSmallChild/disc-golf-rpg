@@ -27,13 +27,18 @@ import {
 const {
   character,
   conditions,
+  composure,
   onCharacter,
+  onComposure,
   onConditions,
 }: {
   character: Character;
   conditions: Conditions;
   onCharacter: (next: Character) => void;
   onConditions: (next: Conditions) => void;
+  /** Where the composure meter stands on this hole. */
+  composure: number | undefined;
+  onComposure: (next: number) => void;
 } = $props();
 
 let open = $state(true);
@@ -116,6 +121,21 @@ const num = (event: Event & { currentTarget: HTMLInputElement }) => Number(event
       {/each}
     </ul>
 
+    <h3>Composure (this hole)</h3>
+    <div class="grid">
+      <label>
+        Meter, 0 to 100
+        <input
+          type="number"
+          min="0"
+          max="100"
+          step="5"
+          value={composure ?? 70}
+          onchange={(event) => onComposure(num(event))}
+        />
+      </label>
+    </div>
+
     <h3>Weather (this hole)</h3>
     <div class="grid">
       <label>
@@ -157,7 +177,9 @@ const num = (event: Event & { currentTarget: HTMLInputElement }) => Number(event
 <style>
   .cheats {
     margin-top: 0.5rem;
-    padding: 0.4rem 0.5rem;
+    padding: 0.4rem 0.9rem 0.4rem 0.5rem;
+    /* Keep room for the scrollbar so it never sits on top of the number boxes. */
+    scrollbar-gutter: stable;
     border: 1px dashed var(--ui-bad);
     font-size: 0.8rem;
     max-height: 22rem;

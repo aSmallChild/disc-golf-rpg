@@ -46,6 +46,8 @@ describe('attribute table', () => {
     expect(attributeModifiers(withAttribute('touch', 3)).map((m) => [m.roll, m.label, m.value])).toEqual([
       ['release', 'Touch (3)', 3],
       ['putt', 'Touch (3)', 3],
+      // Touch is the dexterity of the game: it also helps around trees.
+      ['tree', 'Touch (3)', 2],
     ]);
   });
 });

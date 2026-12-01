@@ -1,4 +1,5 @@
 import type { Hole, Vec2 } from '@dgrpg/course-format';
+import { composureModifiers } from './composure.ts';
 import { type Conditions, type ConditionTest, conditionHolds } from './conditions.ts';
 import { discModifiers } from './discs.ts';
 import type { Reason } from './events.ts';
@@ -40,6 +41,8 @@ export type RollEnv = {
   readonly throwIndex?: number;
   /** Pre-shot actions done before this throw. */
   readonly prep?: readonly PrepId[];
+  /** Where the composure meter stands (0 to 100). Missing means no meter. */
+  readonly composure?: number;
   /** The uid of the disc in hand. Missing means the house disc, which changes nothing. */
   readonly disc?: string;
 };
@@ -83,6 +86,7 @@ export const characterSource: ModifierSource = (ctx) => [
     )
     .map((rule) => (rule.when && (ctx.player.perception ?? 2) === 0 ? vaguely(rule) : rule)),
   ...discModifiers(ctx),
+  ...composureModifiers(ctx),
 ];
 
 /** A rule that only applies in some weather would reveal it, so it is named without the weather. */

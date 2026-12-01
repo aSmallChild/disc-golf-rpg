@@ -13,6 +13,7 @@ import {
   basketZones,
   canPrep,
   checkAction,
+  composureBand,
   describeConditionsAt,
   describeDistance,
   discEffects,
@@ -204,6 +205,12 @@ const puttLabel = (choice: PuttChoice) => (choice === 'standard' ? 'Standard put
 
 /** Every roll and message from the last shot, in the order they happened. */
 const story = $derived(lastEvents.filter((event) => event.type === 'check' || event.type === 'message'));
+/** What moved the composure meter after the last throw. */
+const composureLines = $derived(
+  lastEvents.flatMap((event) => (event.type === 'composure' ? event.changes : [])),
+);
+const meter = $derived(round.composure);
+const meterBand = $derived(meter === undefined ? undefined : composureBand(meter));
 const canThrow = $derived(playing && action !== undefined && chance !== undefined);
 const plannedName = $derived(
   planned && hole.regions.find((region) => region.id === planned?.regionId)?.label,
@@ -213,12 +220,22 @@ const plannedName = $derived(
 $effect(() => {
   const { player: outside, conditions } = initial;
   untrack(() => {
-    if (outside !== round.player || conditions !== round.conditions) {
+    if (
+      outside !== round.player ||
+      conditions !== round.conditions ||
+      initial.composure !== round.composure
+    ) {
       // A disc taken out of the bag cannot stay in hand.
       const { disc, ...rest } = round;
       const kept =
         disc !== undefined && (outside.discs ?? []).some((owned) => owned.uid === disc) ? { disc } : {};
-      round = { ...rest, ...kept, player: outside, conditions };
+      round = {
+        ...rest,
+        ...kept,
+        player: outside,
+        conditions,
+        ...(initial.composure !== undefined ? { composure: initial.composure } : {}),
+      };
     }
   });
 });
@@ -346,6 +363,18 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
 <aside class="panel">
   <h1>{courseName}</h1>
   <p>Hole {holeNumber} of {holeCount} · Par {hole.par} · Strokes {round.strokes}</p>
+  {#if meter !== undefined && meterBand}
+    <div
+      class="composure"
+      title="Composure: how steady you are. It moves with what happens, changes every release and putt, and carries over between holes."
+    >
+      <span>Composure {Math.round(meter)} · {meterBand.word}</span>
+      <span class="bar"><span class="fill" class:low={meter < 30} style:width="{meter}%"></span></span>
+    </div>
+    {#each composureLines as line (line.label)}
+      <p class="hint">Composure {line.amount > 0 ? '+' : ''}{line.amount}: {line.label}</p>
+    {/each}
+  {/if}
   <p>{said(distanceToBasket(round))} to the basket</p>
   <p class="hint">{describeConditionsAt(round.conditions, perceptionWith(round.player, round.prep))}</p>
 
@@ -364,13 +393,13 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
       <select value={inHand ?? ''} onchange={(event) => pickDisc(event.currentTarget.value)}>
         {#each bag as held (held.owned.uid)}
           <option value={held.owned.uid}>
-            {held.model.name} · {held.model.type} · {held.model.speed}/{held.model.glide}/{held.flight.turn}/{held.flight.fade} · {stabilityWord(held.flight)}
+            {held.model.name} · {held.model.type} · {held.model.speed}/{held.model.glide}/{held.flight.turn}/{held.flight.fade} · feels {stabilityWord(held.stability)}
           </option>
         {/each}
       </select>
     </label>
     {#if inHeld}
-      <p class="hint">{discEffects(inHeld.model.id, inHeld.owned.wear).join(' · ')}</p>
+      <p class="hint">{discEffects(inHeld.model.id, inHeld.owned.wear, true).join(' · ')}</p>
     {/if}
   {/if}
 
@@ -584,6 +613,33 @@ const capped = $derived(round.status === 'playing' && round.strokes >= strokeCap
 
   .hint {
     font-size: 0.8rem;
+  }
+
+  .composure {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin: 0.2rem 0 0.4rem;
+    font-size: 0.85rem;
+  }
+
+  .bar {
+    display: block;
+    height: 0.45rem;
+    border: 1px solid var(--ui-border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .fill {
+    display: block;
+    height: 100%;
+    background: var(--ui-good);
+    transition: width 0.4s ease;
+  }
+
+  .fill.low {
+    background: var(--ui-bad);
   }
 
   .status,

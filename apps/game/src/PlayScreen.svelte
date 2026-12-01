@@ -12,6 +12,7 @@ import {
   toProgress,
   totalScore,
   wearInKit,
+  withComposure,
   withConditions,
   withPlayer,
   withRound,
@@ -91,6 +92,10 @@ let cheatCharacter = $state.raw<Character>(untrack(() => baseCharacter) ?? teste
 const cheatCharacterChanged = (next: Character) => {
   cheatCharacter = next;
   if (game) game = withPlayer(game, playerFromCharacter(next));
+};
+
+const cheatComposureChanged = (next: number) => {
+  if (game) game = withComposure(game, next);
 };
 
 const cheatConditionsChanged = (next: Conditions) => {
@@ -231,6 +236,8 @@ const total = $derived(current ? totalScore(current.scorecard) : undefined);
         character={cheatCharacter}
         conditions={current.round.conditions}
         onCharacter={cheatCharacterChanged}
+        composure={current.round.composure}
+        onComposure={cheatComposureChanged}
         onConditions={cheatConditionsChanged}
       />
     {/if}

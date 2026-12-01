@@ -12,6 +12,7 @@ import {
   strokeCap,
   toProgress,
   totalScore,
+  withComposure,
   withPlayer,
 } from './game.ts';
 
@@ -99,5 +100,13 @@ describe('game', () => {
     expect(restoreGame(course, progress)).toEqual(game);
     const changed = { ...course, holes: [flatHole('renamed'), flatHole('h2')] };
     expect(restoreGame(changed, progress)).toBeUndefined();
+  });
+
+  it('carries the composure meter to the next hole, recovering part of the way to where it starts', () => {
+    const rattled = withComposure(playHole(startGame(flatCourse(2), beginner, 7)), 20);
+    expect(advanceHole(rattled).round.composure).toBe(30);
+    const calm = withComposure(playHole(startGame(flatCourse(2), beginner, 7)), 90);
+    expect(advanceHole(calm).round.composure).toBe(90);
+    expect(withComposure(calm, 400).round.composure).toBe(100);
   });
 });

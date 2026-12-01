@@ -3,6 +3,7 @@ export * from './basket-zones.ts';
 export * from './character.ts';
 export * from './character-player.ts';
 export * from './clock.ts';
+export * from './composure.ts';
 export * from './conditions.ts';
 export * from './disc.ts';
 export * from './discs.ts';

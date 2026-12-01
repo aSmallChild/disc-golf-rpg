@@ -30,6 +30,12 @@ export type ThrowEvent =
       readonly part: 'trunk' | 'canopy';
       readonly point: Vec3;
     }
+  /** The composure meter moved. `level` is where it stands now. */
+  | {
+      readonly type: 'composure';
+      readonly level: number;
+      readonly changes: readonly { readonly label: string; readonly amount: number }[];
+    }
   | { readonly type: 'out-of-bounds'; readonly replayFrom: Vec2 }
   | { readonly type: 'holed' }
   | { readonly type: 'lie'; readonly point: Vec2 };

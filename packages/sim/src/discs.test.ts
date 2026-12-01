@@ -120,7 +120,7 @@ describe('the first disc', () => {
     const held = starter ? heldDisc({ discs: starterDiscs }, starter.uid) : undefined;
     expect(held?.model.name).toBe('Unmarked midrange');
     expect(held?.model.type).toBe('midrange');
-    expect(held ? stabilityWord(held.flight) : '').toBe('stable');
+    expect(held ? stabilityWord(held.stability) : '').toBe('stable');
   });
 
   it('is in hand from the first throw, and changes no chance: it is the baseline', () => {
@@ -156,9 +156,7 @@ describe('selecting a disc', () => {
     ];
     const player = bagged(undefined, twins);
     const round = createRound(flatHole(), player, 1);
-    expect(heldDisc(player, 'dash-1')?.flight.turn).toBeLessThan(
-      heldDisc(player, 'dash-2')?.flight.turn ?? 0,
-    );
+    expect(heldDisc(player, 'dash-1')?.stability).toBeLessThan(heldDisc(player, 'dash-2')?.stability ?? 0);
     expect(apply(round, { type: 'select-disc', disc: 'dash-2' }).state.disc).toBe('dash-2');
   });
 
@@ -315,17 +313,35 @@ describe('durability: a disc is beaten in slowly and becomes understable', () =>
     expect(beatIn(300) - beatIn(200)).toBeLessThan(beatIn(100) - beatIn(0));
   });
 
-  it('a worn disc has more turn and less fade, so it is more understable', () => {
+  it('the stamped numbers never change, but a worn disc really flies more understable', () => {
     const model = discCatalogue.find((disc) => disc.id === 'anchor');
     if (!model) throw new Error('missing disc');
-    const fresh = flightOf(model, 0);
-    const worn = flightOf(model, 400);
-    expect(worn.turn).toBeLessThan(fresh.turn);
-    expect(worn.fade).toBeLessThan(fresh.fade);
-    expect(worn.fade).toBeGreaterThanOrEqual(0);
-    expect(stabilityOf(worn)).toBeLessThan(stabilityOf(fresh));
-    expect(stabilityWord(worn)).not.toBe(stabilityWord(fresh));
-    expect(worn.speed).toBe(fresh.speed);
+    const stamped = flightOf(model);
+    expect(stamped).toEqual({ speed: 5, glide: 3, turn: 0, fade: 3 });
+    expect(stabilityOf(model, 400)).toBeLessThan(stabilityOf(model, 0));
+    expect(stabilityOf(model, 0)).toBe(model.stability);
+    expect(stabilityWord(stabilityOf(model, 400))).not.toBe(stabilityWord(stabilityOf(model, 0)));
+    // The same disc held at two wears reads the same numbers.
+    const held = (wear: number) =>
+      heldDisc({ discs: [{ uid: 'anchor-1', model: 'anchor', wear }] }, 'anchor-1');
+    expect(held(0)?.flight).toEqual(held(400)?.flight);
+    expect(held(400)?.stability).toBeLessThan(held(0)?.stability ?? 0);
+  });
+
+  it('a fully beaten in disc is about three points more understable, and never loses its numbers', () => {
+    const model = discCatalogue.find((disc) => disc.id === 'keel');
+    if (!model) throw new Error('missing disc');
+    expect(stabilityOf(model, 100_000)).toBeCloseTo(model.stability - 3, 1);
+  });
+
+  it('the numbers are only a rough guide: discs with the same numbers can fly differently', () => {
+    const byNumbers = new Map<string, number[]>();
+    for (const disc of discCatalogue) {
+      const key = `${disc.speed}/${disc.glide}/${disc.turn}/${disc.fade}`;
+      byNumbers.set(key, [...(byNumbers.get(key) ?? []), disc.stability]);
+    }
+    const differing = [...byNumbers.values()].filter((group) => group.length > 1 && new Set(group).size > 1);
+    expect(differing.length).toBeGreaterThan(0);
   });
 
   it('every throw wears only the disc in hand, a little', () => {
@@ -357,5 +373,47 @@ describe('durability: a disc is beaten in slowly and becomes understable', () =>
     expect(soft.events.some((event) => event.type === 'message' && event.text.includes('scratched up'))).toBe(
       false,
     );
+  });
+});
+
+describe('losing a disc', () => {
+  const outside: Action = { type: 'standard-shot', target: [-30, 90] };
+  const throwAway = (seed: number) => {
+    const round = apply(createRound(flatHole(), bagged(), seed), pick('dash')).state;
+    return { before: round, ...apply(round, outside) };
+  };
+
+  it('an out of bounds throw sometimes loses the disc in hand for good, and says so', () => {
+    const results = Array.from({ length: 80 }, (_, seed) => throwAway(seed + 1));
+    const lost = results.filter((r) => !(r.state.player.discs ?? []).some((disc) => disc.uid === 'dash-1'));
+    expect(lost.length).toBeGreaterThan(10);
+    expect(lost.length).toBeLessThan(results.length);
+    for (const r of lost) {
+      expect(r.events.some((event) => event.type === 'message' && event.text.includes('gone for good'))).toBe(
+        true,
+      );
+      expect(r.state.disc).not.toBe('dash-1');
+      expect(r.state.disc).toBeDefined();
+      expect((r.state.player.discs ?? []).length).toBe((r.before.player.discs ?? []).length - 1);
+    }
+  });
+
+  it('a throw that stays in bounds never loses it', () => {
+    const kept = Array.from({ length: 60 }, (_, seed) => {
+      const round = apply(createRound(flatHole(), bagged(), seed + 1), pick('dash')).state;
+      return apply(round, throwAt).state;
+    });
+    expect(kept.every((state) => (state.player.discs ?? []).some((disc) => disc.uid === 'dash-1'))).toBe(
+      true,
+    );
+  });
+
+  it('losing the last disc leaves the house disc in hand', () => {
+    const lone = bagged(undefined, owned('dash'));
+    const lostOnce = Array.from(
+      { length: 80 },
+      (_, seed) => apply(apply(createRound(flatHole(), lone, seed + 1), pick('dash')).state, outside).state,
+    ).find((state) => (state.player.discs ?? []).length === 0);
+    expect(lostOnce?.disc).toBeUndefined();
   });
 });

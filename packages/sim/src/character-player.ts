@@ -31,6 +31,8 @@ export const playerFromCharacter = (character: Character): Player => {
     maxRange: STARTING_MAX_RANGE + rangeAdjustment(character),
     perception: perceptionOf(character),
     carrying: equippedItems(character).map((item) => item.id),
+    composure: character.attributes.composure,
+    touch: character.attributes.touch,
     ...(character.discs ? { discs: character.discs } : {}),
     ...unlocksOf(character),
     rules: [...attributeModifiers(character), ...skillModifiers(character), ...gearModifiers(character)],

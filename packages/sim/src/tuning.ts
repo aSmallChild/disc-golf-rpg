@@ -15,9 +15,45 @@ export const SKILL_POINTS_PER_STROKE = 5;
 export const STARTING_SKILL = 2;
 export const STARTING_MAX_RANGE = 110;
 
+/** The composure meter (`composure.ts`). All *(suggestion)* numbers. */
+export const composureTuning = {
+  /** Where a player with the baseline Composure starts, and the least anyone starts at. */
+  start: 70,
+  startPerPoint: 5,
+  startFloor: 30,
+  /** Composure resists bad changes (less of each) and lifts good ones (a little more). */
+  resistPerPoint: 0.1,
+  resistFloor: 0.4,
+  resistCeiling: 1.6,
+  liftPerPoint: 0.05,
+  /** Between holes the meter recovers this much, plus this per Composure point above the baseline. */
+  recoverBetweenHoles: 10,
+  recoverPerPoint: 2,
+  /** Touch softens a low meter: each point above the baseline takes this share off the penalty. */
+  touchSoftenPerPoint: 0.12,
+  softenFloor: 0.4,
+  softenCeiling: 1.3,
+  /** What happens, as meter points. */
+  cleanRelease: 2,
+  wobblyRelease: -2,
+  shank: -6,
+  missedPutt: -6,
+  layUp: 3,
+  outOfBounds: -10,
+  holed: 5,
+  viceName: -2,
+  virtueName: 2,
+  rainPerLevel: 1,
+  darkness: -1,
+} as const;
+
 /** Attribute engine numbers (`attributes.ts`). */
 export const attributeTuning = {
   armRangePerPoint: ARM_RANGE_PER_POINT,
+  /** Strength also helps the throw, less than Arm (the Arm is the throw, Strength is the body behind it). */
+  strengthRangePerPoint: 3,
+  /** Touch (the dexterity attribute): careful shots around trees. */
+  touchTreePerPoint: 2,
   touchChancePerPoint: TOUCH_CHANCE_PER_POINT,
   /** Carry limit in kg: base plus this per Strength point. */
   carryBase: 2,
@@ -103,13 +139,12 @@ export const discTuning = {
   wearPerPutt: 0.1,
   wearPerGroundHardness: 0.5,
   noteWear: 1,
-  /** A fully beaten in disc has this much more turn and this much less fade. */
-  turnLoss: 2.5,
-  fadeLoss: 1.5,
-  /** Turn plus fade of the stable mid: stability is measured from it. */
-  stableNet: 2,
+  /** A fully beaten in disc is this much more understable than a new one. */
+  stabilityLoss: 3,
   /** Sideways bow of the flight per stability point, as a share of the throw. */
-  bulgePerStability: 0.012,
+  bulgePerStability: 0.015,
+  /** A throw out of bounds loses the disc in hand for good with this chance. */
+  lossChanceOutOfBounds: 0.35,
   /** Chance points per stability point per m/s of headwind: overstable holds, understable turns over. */
   stabilityPerHeadwind: 0.25,
   /** What the shop gives for a worn disc: the usual share, less this share per point of wear. */

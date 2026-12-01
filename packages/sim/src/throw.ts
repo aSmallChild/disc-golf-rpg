@@ -321,7 +321,7 @@ export const resolveThrow = (
   // The disc in hand bows the line on its own: a stable disc flies straight, an overstable one fades.
   const held = heldDisc(player, env.disc);
   const mirror = style.kind === 'planned' && style.throwType === 'forehand' ? -1 : 1;
-  const natural = held ? discBulge(held.flight) * mirror : 0;
+  const natural = held ? discBulge(held.stability) * mirror : 0;
   const fade =
     (held ? chosenFade * 0.25 : chosenFade) +
     natural +

@@ -15,7 +15,7 @@ import {
   discById,
   discCatalogue,
   discEffects,
-  flightOf,
+  stabilityOf,
   stabilityWord,
 } from './sim-adapter.ts';
 
@@ -82,7 +82,7 @@ const toneNote: Record<Disc['tone'], string> = {
     {#if bag.length > 0}
       <section class="brand">
         <header><h2>Your bag</h2></header>
-        <p class="muted">Discs wear with every throw and a hard landing wears them more. A beaten-in disc turns over more and fades less.</p>
+        <p class="muted">Discs wear with every throw and a hard landing wears them more. A beaten-in disc grows understable, whatever the numbers on it say. You only learn how a disc really flies by throwing it.</p>
         <ul class="rows">
           {#each bag as owned (owned.uid)}
             {@const model = discById(owned.model)}
@@ -91,7 +91,7 @@ const toneNote: Record<Disc['tone'], string> = {
                 <strong class="name">{model.name}</strong>
                 <span class="slot">{model.type}</span>
                 <span class="muted">
-                  {stabilityWord(flightOf(model, owned.wear))} · beaten in {Math.round(beatIn(owned.wear) * 100)}%
+                  feels {stabilityWord(stabilityOf(model, owned.wear))} · beaten in {Math.round(beatIn(owned.wear) * 100)}%
                 </span>
                 <span class="grow"></span>
                 <button type="button" class="btn" onclick={() => onSell(owned.uid)}>Sell ${discSellValue(owned)}</button>
@@ -143,7 +143,7 @@ const toneNote: Record<Disc['tone'], string> = {
 
     {#if message}<p class="bad" role="alert">{message}</p>{/if}
     <p class="muted note">
-      Prices, weights and every theme are placeholders. Name tones (vice, virtue, science) do nothing yet: they wait for Faith,
+      The flight numbers are a rough guide and never change. Prices, weights and every theme are placeholders. Name tones (vice, virtue, science) do nothing yet: they wait for Faith,
       Composure and Intelligence.
     </p>
   {/if}

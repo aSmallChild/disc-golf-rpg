@@ -48,6 +48,8 @@ export type AttributeEffect =
       readonly noticesAt: number;
       readonly seesAllAt: number;
     }
+  /** The composure meter (`composure.ts`): where it starts, how hard bad things hit, how fast it recovers. */
+  | { readonly attribute: AttributeId; readonly kind: 'composure' }
   /** Does nothing yet. Listed so the review can see which attributes still wait for a system. */
   | { readonly attribute: AttributeId; readonly kind: 'reserved'; readonly waitingFor: string };
 
@@ -61,13 +63,21 @@ export const attributeEffects: readonly AttributeEffect[] = [
     perPoint: tune.touchChancePerPoint,
   },
   { attribute: 'strength', kind: 'carry', base: tune.carryBase, perPoint: tune.carryPerStrength },
+  { attribute: 'strength', kind: 'range', perPoint: tune.strengthRangePerPoint },
+  {
+    attribute: 'touch',
+    kind: 'modifier',
+    rolls: ['tree'],
+    modifier: 'chance',
+    perPoint: tune.touchTreePerPoint,
+  },
   {
     attribute: 'perception',
     kind: 'perception',
     noticesAt: tune.perceptionNoticesAt,
     seesAllAt: tune.perceptionSeesAllAt,
   },
-  { attribute: 'composure', kind: 'reserved', waitingFor: 'nerve meter' },
+  { attribute: 'composure', kind: 'composure' },
   { attribute: 'stamina', kind: 'reserved', waitingFor: 'shot clock and heat' },
   { attribute: 'swagger', kind: 'reserved', waitingFor: 'tilt and crowds' },
   { attribute: 'discIq', kind: 'reserved', waitingFor: 'disc schema' },

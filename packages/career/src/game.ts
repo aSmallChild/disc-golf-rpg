@@ -13,6 +13,8 @@ import {
   type Player,
   type Rng,
   type RoundState,
+  recoverComposure,
+  startComposure,
   type ThrowEvent,
 } from '@dgrpg/sim';
 
@@ -72,6 +74,12 @@ export const withPlayer = (game: GameState, player: Player): GameState =>
 export const withConditions = (game: GameState, conditions: Conditions): GameState =>
   game.status === 'finished' ? game : { ...game, round: { ...game.round, conditions } };
 
+/** Sets the composure meter (cheats and tests). */
+export const withComposure = (game: GameState, composure: number): GameState =>
+  game.status === 'finished'
+    ? game
+    : { ...game, round: { ...game.round, composure: Math.min(100, Math.max(0, Math.round(composure))) } };
+
 /** Records the hole and moves on. The RNG carries over so one seed decides the whole game. */
 export const advanceHole = (game: GameState): GameState => {
   if (game.status === 'finished' || !holeIsOver(game)) return game;
@@ -91,7 +99,12 @@ export const advanceHole = (game: GameState): GameState => {
     ...game,
     holeIndex: nextIndex,
     scorecard,
-    round: { ...createRound(next, round.player, carried.seed), rng: carried },
+    round: {
+      ...createRound(next, round.player, carried.seed),
+      rng: carried,
+      // The meter comes back between holes, but not all the way: what happened stays with you.
+      composure: recoverComposure(round.composure ?? startComposure(round.player), round.player),
+    },
   };
 };
 

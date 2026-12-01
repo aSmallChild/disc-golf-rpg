@@ -7,8 +7,9 @@ import {
   resolvePlannedPutt,
 } from './basket-zones.ts';
 import { type ClockPreview, clockFor } from './clock.ts';
+import { startComposure, swayComposure } from './composure.ts';
 import { type Conditions, calmDay } from './conditions.ts';
-import { discBulge, heldDisc, throwWear, wearDisc } from './discs.ts';
+import { discBulge, discById, heldDisc, throwWear, wearDisc } from './discs.ts';
 import type { Reason, ThrowEvent } from './events.ts';
 import type { FlightLeg } from './flight.ts';
 import { distance2 } from './geometry.ts';
@@ -17,7 +18,7 @@ import { checkPlannedPutt, checkPlannedShot, type Refusal } from './planned.ts';
 import type { Player, ShotHeight, ThrowLine, ThrowType } from './player.ts';
 import { canPrep, hasPrep, type PrepId, prepById } from './prep.ts';
 import { PUTT_RANGE, type PuttResolution, puttAimLeg, puttChance, puttReasons, resolvePutt } from './putt.ts';
-import { createRng, type Rng } from './rng.ts';
+import { createRng, type Rng, rollD100 } from './rng.ts';
 import { landingRadius, resolveThrow, type ThrowStyle, throwChance, throwReasons } from './throw.ts';
 import { clearOfTrunks, flyThroughTrees } from './trees.ts';
 import { discTuning } from './tuning.ts';
@@ -37,6 +38,8 @@ export type RoundState = {
   readonly prep?: readonly PrepId[];
   /** The uid of the disc in hand, from the bag. Stays until changed. Missing means the house disc. */
   readonly disc?: string;
+  /** The composure meter, 0 to 100 (`composure.ts`). Missing in a save from before it existed. */
+  readonly composure?: number;
 };
 
 /**
@@ -78,6 +81,7 @@ export const createRound = (
   status: 'playing',
   rng: createRng(seed),
   conditions,
+  composure: startComposure(player),
   // A thrower always has something in hand: the first disc in the bag.
   ...(player.discs?.[0] ? { disc: player.discs[0].uid } : {}),
 });
@@ -89,6 +93,7 @@ export const envOf = (state: RoundState): RollEnv => ({
   conditions: state.conditions,
   ...(state.prep ? { prep: state.prep } : {}),
   ...(state.disc ? { disc: state.disc } : {}),
+  ...(state.composure !== undefined ? { composure: state.composure } : {}),
 });
 
 export const shotKind = (state: RoundState): ShotKind =>
@@ -213,7 +218,7 @@ export const previewDiscBow = (state: RoundState, action: Action): number => {
   const held = heldDisc(state.player, state.disc);
   if (isRefusal(plan) || plan.kind !== 'throw' || !held) return 0;
   const mirror = plan.style.kind === 'planned' && plan.style.throwType === 'forehand' ? -1 : 1;
-  return discBulge(held.flight) * mirror * distance2(state.lie, plan.target);
+  return discBulge(held.stability) * mirror * distance2(state.lie, plan.target);
 };
 
 export const previewWindBow = (state: RoundState, action: Action): number => {
@@ -309,13 +314,37 @@ const wearHeldDisc = (
   };
 };
 
+/** What the throw did to the meter: how it came off, what was in hand, the weather. */
+const swayAfter = (
+  before: RoundState,
+  action: Action,
+  result: { readonly state: RoundState; readonly events: readonly ThrowEvent[] },
+): { readonly state: RoundState; readonly events: readonly ThrowEvent[] } => {
+  if (action.type === 'prep' || action.type === 'select-disc') return result;
+  const held = heldDisc(before.player, before.disc);
+  const { level, changes } = swayComposure(
+    before.composure ?? startComposure(before.player),
+    {
+      events: result.events,
+      tone: held ? discById(held.owned.model)?.tone : undefined,
+      conditions: before.conditions,
+    },
+    before.player,
+  );
+  if (changes.length === 0 && level === before.composure) return result;
+  return {
+    state: { ...result.state, composure: level },
+    events: changes.length > 0 ? [...result.events, { type: 'composure', level, changes }] : result.events,
+  };
+};
+
 /** The core step: `apply(state, action) -> { state, events }`. Never mutates `state`. */
 export const apply = (
   state: RoundState,
   action: Action,
 ): { readonly state: RoundState; readonly events: readonly ThrowEvent[] } => {
   const result = applyAction(state, action);
-  return result.state === state ? result : wearHeldDisc(state, action, result);
+  return result.state === state ? result : swayAfter(state, action, wearHeldDisc(state, action, result));
 };
 
 const applyAction = (
@@ -355,16 +384,36 @@ const applyAction = (
       );
     case 'throw': {
       const shot = resolveThrow(hole, player, lie, plan.target, rng, plan.style, envOf(state));
+      const after: RoundState = {
+        ...state,
+        // Out of bounds: one penalty stroke, replay from the previous lie.
+        lie: shot.lie ?? lie,
+        strokes: state.strokes + (shot.lie ? 1 : 2),
+        rng: shot.rng,
+        prep: [],
+      };
+      const held = heldDisc(player, state.disc);
+      if (shot.lie !== undefined || !held) return { state: after, events: shot.events };
+      // Out of bounds, the disc in hand may be gone for good (`ideas/disc-loss-and-economy.md`).
+      const [roll, nextRng] = rollD100(shot.rng);
+      if (roll > discTuning.lossChanceOutOfBounds * 100)
+        return { state: { ...after, rng: nextRng }, events: shot.events };
+      const remaining = (player.discs ?? []).filter((owned) => owned.uid !== held.owned.uid);
+      const { disc: _lost, ...rest } = after;
       return {
         state: {
-          ...state,
-          // Out of bounds: one penalty stroke, replay from the previous lie.
-          lie: shot.lie ?? lie,
-          strokes: state.strokes + (shot.lie ? 1 : 2),
-          rng: shot.rng,
-          prep: [],
+          ...rest,
+          rng: nextRng,
+          player: { ...player, discs: remaining },
+          ...(remaining[0] ? { disc: remaining[0].uid } : {}),
         },
-        events: shot.events,
+        events: [
+          ...shot.events,
+          {
+            type: 'message',
+            text: `Your ${held.model.name} is gone for good. Nobody will be calling you about that one.`,
+          },
+        ],
       };
     }
   }

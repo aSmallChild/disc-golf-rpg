@@ -3,7 +3,7 @@ import { elevationAt } from '@dgrpg/course-format';
 import { type Perception, perceptionOf } from './attributes.ts';
 import type { Character } from './character.ts';
 import { type Conditions, calmDay, type TimeOfDay } from './conditions.ts';
-import { heldDisc, stabilityOf } from './discs.ts';
+import { heldDisc } from './discs.ts';
 import { clamp, length2, normalize2, rightOf, sub2 } from './geometry.ts';
 import { type Modifier, type ModifierSource, modifier } from './modifiers.ts';
 import { hasPrep, type PrepId, perceptionWith } from './prep.ts';
@@ -149,7 +149,7 @@ export const windModifiers: ModifierSource = (ctx) => {
       );
       // The disc in hand copes with it or does not: an overstable one holds its line, an understable one turns over.
       const held = heldDisc(ctx.player, ctx.env.disc);
-      const stability = held ? stabilityOf(held.flight) : 0;
+      const stability = held ? held.stability : 0;
       const holds = Math.round(stability * head * discTuning.stabilityPerHeadwind);
       if (held && holds !== 0) {
         mods.push(
